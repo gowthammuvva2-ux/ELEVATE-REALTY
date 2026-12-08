@@ -260,7 +260,7 @@ function Dialogs({ selectedProperty, setSelectedProperty, account, setAccount, u
           {isRegister && <label>Full name<input type="text" name="name" required maxLength="120" placeholder="Enter your name" /></label>}
           <label>Email address<input type="email" name="email" required autoComplete="email" placeholder="you@example.com" /></label>
           <label>Password<input type="password" name="password" required minLength="6" autoComplete={isRegister ? "new-password" : "current-password"} placeholder="At least 6 characters" /></label>
-          <button className="btn btn-dark" type="submit" disabled={isSubmitting}>{isSubmitting ? "Please wait..." : isRegister ? "Create account" : "Continue"}</button>
+          <button className="btn btn-dark" type="submit" disabled={isSubmitting}>{isSubmitting ? "Please wait..." : isRegister ? "Create account" : "Login"}</button>
         </form>
         <p className={`form-status${accountStatus.type ? ` ${accountStatus.type}` : ""}`} aria-live="polite">{accountStatus.message}</p>
         <p className="account-switch">
