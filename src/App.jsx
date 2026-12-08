@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "./api.js";
+import { supabase } from "./auth.js";
 
 const buyProperties = [
   { id: "skyline", location: "Kokapet", type: "Apartment", bedrooms: "3 BHK", title: "Skyline Residences", price: "₹1.45 Cr", value: 1.45, image: "photo-one", photos: "01 / 08" },
@@ -30,7 +31,7 @@ function Topbar() {
   return <div className="topbar">A more considered way to find your place <span>·</span> Hyderabad, India</div>;
 }
 
-function Header({ page, onAccount }) {
+function Header({ page, onAccount, user }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const homePage = page === "home";
   const homeLink = homePage ? "" : "index.html";
@@ -51,8 +52,9 @@ function Header({ page, onAccount }) {
         {nav.map(item => <a key={item.title} className={(page === "rent" && item.title === "Rent") || (page === "properties" && item.title === "Buy") ? "active-page" : ""} href={item.href} onClick={() => setMenuOpen(false)}>{item.title}</a>)}
       </nav>
       <div className="header-actions">
-        <button className="login-link" type="button" onClick={() => onAccount("login")}>Log in</button>
-        <button className="register-link" type="button" onClick={() => onAccount("register")}>Register</button>
+        {user
+          ? <button className="register-link" type="button" onClick={() => onAccount("account")}>My account</button>
+          : <><button className="login-link" type="button" onClick={() => onAccount("login")}>Log in</button><button className="register-link" type="button" onClick={() => onAccount("register")}>Register</button></>}
         <a className="btn btn-dark btn-small" href={`${homeLink}#contact`}>Talk to an advisor <span>↗</span></a>
       </div>
     </header>
@@ -159,7 +161,7 @@ function Assistant() {
   </div>;
 }
 
-function Dialogs({ selectedProperty, setSelectedProperty, account, setAccount }) {
+function Dialogs({ selectedProperty, setSelectedProperty, account, setAccount, user }) {
   const propertyRef = useRef(null);
   const accountRef = useRef(null);
   useEffect(() => {
@@ -171,8 +173,73 @@ function Dialogs({ selectedProperty, setSelectedProperty, account, setAccount })
     else if (accountRef.current?.open) accountRef.current.close();
   }, [account]);
   const isRegister = account === "register";
-  const [registerStatus, setRegisterStatus] = useState("");
-  useEffect(() => setRegisterStatus(""), [account]);
+  const isAccountView = account === "account" && user;
+  const [accountStatus, setAccountStatus] = useState({ message: "", type: "" });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  useEffect(() => setAccountStatus({ message: "", type: "" }), [account]);
+
+  async function submitAccountForm(event) {
+    event.preventDefault();
+    if (!supabase) {
+      setAccountStatus({
+        message: "Authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in the frontend environment.",
+        type: "error"
+      });
+      return;
+    }
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const email = String(formData.get("email") || "").trim();
+    const password = String(formData.get("password") || "");
+    setIsSubmitting(true);
+    setAccountStatus({ message: "", type: "" });
+
+    try {
+      if (isRegister) {
+        const name = String(formData.get("name") || "").trim();
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: name } }
+        });
+        if (error) throw error;
+        setAccountStatus({
+          message: data.session
+            ? "Account created and signed in."
+            : "Account created. Check your email to confirm your address before signing in.",
+          type: "success"
+        });
+        if (data.session) setAccount("account");
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        setAccountStatus({ message: "Signed in successfully.", type: "success" });
+        setAccount("account");
+      }
+      form.reset();
+    } catch (error) {
+      setAccountStatus({ message: error.message, type: "error" });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    setIsSubmitting(true);
+    setAccountStatus({ message: "", type: "" });
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setAccount(null);
+    } catch (error) {
+      setAccountStatus({ message: error.message, type: "error" });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   return <>
     <dialog ref={propertyRef} className="property-dialog" onClose={() => setSelectedProperty(null)} onClick={event => { if (event.target === propertyRef.current) propertyRef.current.close(); }}>
       <button className="dialog-close" type="button" aria-label="Close" onClick={() => propertyRef.current.close()}>×</button>
@@ -183,14 +250,24 @@ function Dialogs({ selectedProperty, setSelectedProperty, account, setAccount })
     </dialog>
     <dialog ref={accountRef} className="property-dialog login-dialog" onClose={() => setAccount(null)}>
       <button className="dialog-close" type="button" aria-label="Close" onClick={() => accountRef.current.close()}>×</button>
-      <p className="eyebrow">{isRegister ? "JOIN ELEVATE" : "WELCOME TO ELEVATE"}</p><h2>{isRegister ? "Create your account." : "Sign in to your space."}</h2>
-      <form onSubmit={event => { event.preventDefault(); if (isRegister) { setRegisterStatus("Your account is successfully created."); event.currentTarget.reset(); } }}>
-        {isRegister && <label>Full name<input type="text" name="name" required placeholder="Enter your name" /></label>}
-        <label>Email address<input type="email" name="email" required placeholder="you@example.com" /></label>
-        <label>Password<input type="password" name="password" required minLength="6" placeholder="At least 6 characters" /></label>
-        <button className="btn btn-dark" type="submit">{isRegister ? "Create account" : "Continue"}</button>
-        {isRegister && <p className={`form-status${registerStatus ? " success" : ""}`} aria-live="polite">{registerStatus}</p>}
-      </form>
+      <p className="eyebrow">{isAccountView ? "YOUR ACCOUNT" : isRegister ? "JOIN ELEVATE" : "WELCOME TO ELEVATE"}</p>
+      <h2>{isAccountView ? "You're signed in." : isRegister ? "Create your account." : "Sign in to your space."}</h2>
+      {isAccountView ? <>
+        <p>{user.email}</p>
+        <button className="btn btn-dark" type="button" onClick={signOut} disabled={isSubmitting}>{isSubmitting ? "Signing out..." : "Log out"}</button>
+      </> : <>
+        <form onSubmit={submitAccountForm}>
+          {isRegister && <label>Full name<input type="text" name="name" required maxLength="120" placeholder="Enter your name" /></label>}
+          <label>Email address<input type="email" name="email" required autoComplete="email" placeholder="you@example.com" /></label>
+          <label>Password<input type="password" name="password" required minLength="6" autoComplete={isRegister ? "new-password" : "current-password"} placeholder="At least 6 characters" /></label>
+          <button className="btn btn-dark" type="submit" disabled={isSubmitting}>{isSubmitting ? "Please wait..." : isRegister ? "Create account" : "Continue"}</button>
+        </form>
+        <p className={`form-status${accountStatus.type ? ` ${accountStatus.type}` : ""}`} aria-live="polite">{accountStatus.message}</p>
+        <p className="account-switch">
+          {isRegister ? "Already have an account?" : "New to Elevate?"}{" "}
+          <button type="button" onClick={() => setAccount(isRegister ? "login" : "register")}>{isRegister ? "Log in" : "Register"}</button>
+        </p>
+      </>}
     </dialog>
   </>;
 }
@@ -507,6 +584,7 @@ export default function App() {
   const [selectedProperty, setSelectedProperty] = useState(null);
   const [savedProperties, setSavedProperties] = useState(new Set());
   const [account, setAccount] = useState(null);
+  const [user, setUser] = useState(null);
   const [toast, setToast] = useState("");
   const toastTimer = useRef(null);
   useEffect(() => {
@@ -515,6 +593,22 @@ export default function App() {
     if (window.location.hash === "#login") setAccount("login");
     return () => window.clearTimeout(toastTimer.current);
   }, [page]);
+  useEffect(() => {
+    if (!supabase) return undefined;
+    let active = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) console.error("Could not restore the Supabase session:", error);
+      setUser(data.session?.user || null);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user || null);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
   function toggleSaved(id) {
     setSavedProperties(previous => {
       const next = new Set(previous);
@@ -529,13 +623,13 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(""), 4000);
   }
   return <>
-    <Header page={page} onAccount={setAccount} />
+    <Header page={page} onAccount={setAccount} user={user} />
     <main>
       {page === "home" ? <HomePage onAccount={setAccount} onProperty={setSelectedProperty} savedProperties={savedProperties} onSave={toggleSaved} onEnquiry={showEnquiry} /> : <ListingsPage page={page} onProperty={setSelectedProperty} savedProperties={savedProperties} onSave={toggleSaved} />}
     </main>
     <SiteFooter page={page} onAccount={setAccount} />
     {page === "home" && <EnquiryToast message={toast} />}
     <Assistant />
-    <Dialogs selectedProperty={selectedProperty} setSelectedProperty={setSelectedProperty} account={account} setAccount={setAccount} />
+    <Dialogs selectedProperty={selectedProperty} setSelectedProperty={setSelectedProperty} account={account} setAccount={setAccount} user={user} />
   </>;
 }

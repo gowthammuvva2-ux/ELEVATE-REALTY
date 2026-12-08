@@ -106,4 +106,6 @@ button.login-link,button.register-link,.footer-links>div>button{border:0;backgro
 button.login-link:hover,.footer-links>div>button:hover{color:#a48853}
 .header-actions .login-link,.header-actions .register-link{color:#51574f}
 .header-actions .login-link:hover,.header-actions .register-link:hover{color:#a48853}
+.account-switch{font-size:11px;color:#73766e}
+.account-switch button{border:0;padding:0;background:none;color:#8f7447;font:inherit;font-weight:700;cursor:pointer}
 .detail-link{border:0;background:transparent;padding:0;cursor:pointer}
