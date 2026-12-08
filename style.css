@@ -104,6 +104,7 @@
 }
 button.login-link,button.register-link,.footer-links>div>button{border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 button.login-link:hover,.footer-links>div>button:hover{color:#a48853}
+.account-name{font-size:11px;font-weight:700;color:#26332b;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .header-actions .login-link,.header-actions .register-link{color:#51574f}
 .header-actions .login-link:hover,.header-actions .register-link:hover{color:#a48853}
 .account-switch{font-size:11px;color:#73766e}
