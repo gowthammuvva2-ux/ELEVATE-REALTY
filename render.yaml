@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: elevate-realty-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: elevate_realty
+      - key: CLIENT_ORIGIN
+        sync: false
+
+  - type: web
+    name: elevate-realty-site
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          name: elevate-realty-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL

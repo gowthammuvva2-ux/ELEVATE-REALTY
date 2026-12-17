@@ -4,7 +4,7 @@ const mongoUri = process.env.MONGODB_URI;
 const databaseName = process.env.MONGODB_DB || "elevate_realty";
 
 if (!mongoUri) {
-  throw new Error("Configure MONGODB_URI in backend/.env.");
+  throw new Error("Configure MONGODB_URI in the server environment or backend/.env.");
 }
 
 let client;
@@ -12,7 +12,7 @@ let databasePromise;
 
 export function connectToDatabase() {
   if (!mongoUri) {
-    throw new Error("Configure MONGODB_URI in backend/.env.");
+    throw new Error("Configure MONGODB_URI in the server environment or backend/.env.");
   }
   if (!client) client = new MongoClient(mongoUri);
   if (!databasePromise) {
