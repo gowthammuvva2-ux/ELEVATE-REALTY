@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: elevate-realty-api
+    name: elevate-realty-5
     runtime: node
     plan: free
     rootDir: backend
@@ -15,7 +15,7 @@ services:
       - key: MONGODB_DB
         value: elevate_realty
       - key: CLIENT_ORIGIN
-        sync: false
+        value: https://elevate-realty-site.onrender.com
 
   - type: web
     name: elevate-realty-site
@@ -24,7 +24,4 @@ services:
     staticPublishPath: dist
     envVars:
       - key: VITE_API_URL
-        fromService:
-          name: elevate-realty-api
-          type: web
-          envVarKey: RENDER_EXTERNAL_URL
+        value: https://elevate-realty-5.onrender.com/api
