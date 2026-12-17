@@ -617,7 +617,7 @@ function EnquiryToast({ message }) {
 
 export default function App() {
   const pathname = window.location.pathname.toLowerCase();
-  const page = pathname.endsWith("sales.html") ? "sales" : pathname.endsWith("organization.html") ? "organization" : pathname.endsWith("admin.html") ? "admin" : pathname.endsWith("rent.html") ? "rent" : pathname.endsWith("properties.html") ? "properties" : "home";
+  const page = pathname === "/sales" || pathname.endsWith("/sales.html") ? "sales" : pathname === "/organization" || pathname === "/organisation" || pathname.endsWith("/organization.html") ? "organization" : pathname === "/admin" || pathname.endsWith("/admin.html") ? "admin" : pathname.endsWith("/rent.html") ? "rent" : pathname.endsWith("/properties.html") ? "properties" : "home";
   const [selectedProperty, setSelectedProperty] = useState(null);
   const [savedProperties, setSavedProperties] = useState(new Set());
   const [toast, setToast] = useState("");
