@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "db:setup": "node src/setup-db.js"
+    "db:setup": "node src/setup-db.js",
+    "staff:access": "node src/set-dashboard-access.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -14,6 +15,6 @@
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
     "helmet": "^8.1.0",
-    "pg": "^8.16.0"
+    "mongodb": "^7.10.0"
   }
 }

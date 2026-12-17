@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { apiRequest } from "./api.js";
-import { supabase } from "./auth.js";
+import AuthDialog from "./AuthDialog.jsx";
+
+const DashboardPortal = lazy(() => import("./DashboardPortal.jsx"));
 
 const buyProperties = [
   { id: "skyline", location: "Kokapet", type: "Apartment", bedrooms: "3 BHK", title: "Skyline Residences", price: "₹1.45 Cr", value: 1.45, image: "photo-one", photos: "01 / 08" },
@@ -19,6 +21,13 @@ const rentProperties = [
 ].map(property => ({ ...property, mode: "Rent" }));
 
 const allProperties = [...buyProperties, ...rentProperties];
+const heroSlides = [
+  "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2000&q=85",
+  "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=85",
+  "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=2000&q=85",
+  "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2000&q=85"
+];
+const propertySlides = ["photo-one", "photo-two", "photo-three", "photo-four", "photo-five", "photo-six"];
 const sellRates = { Kokapet: 9500, "Financial District": 8500, Kondapur: 7500, Narsingi: 7000, Tellapur: 6000, "Hitec City": 9000 };
 const typeFactors = { Apartment: 1, Villa: 1.25, Plot: 0.7, Commercial: 1.4 };
 const ageFactors = { new: 1, "1to5": 0.95, "5to10": 0.88, "10plus": 0.78 };
@@ -27,11 +36,19 @@ function formatPrice(value) {
   return value >= 10000000 ? `₹${(value / 10000000).toFixed(2)} Cr` : `₹${(value / 100000).toFixed(1)} L`;
 }
 
+function mapApiProperty(property) {
+  return {
+    ...property,
+    price: property.priceLabel || `₹${property.price}`,
+    value: property.mode === "Buy" ? Number(property.price) / 10000000 : undefined
+  };
+}
+
 function Topbar() {
   return <div className="topbar">A more considered way to find your place <span>·</span> Hyderabad, India</div>;
 }
 
-function Header({ page, onAccount, user }) {
+function Header({ page, user, onOpenAuth, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const homePage = page === "home";
   const homeLink = homePage ? "" : "index.html";
@@ -40,21 +57,25 @@ function Header({ page, onAccount, user }) {
     { title: "Rent", href: "rent.html" },
     { title: "Sell", href: `${homeLink}#sell` },
     { title: "Invest", href: `${homeLink}#invest` },
-    { title: "Management", href: `${homeLink}#management` },
+    { title: "Services", href: `${homeLink}#management` },
     { title: "NRI Desk", href: `${homeLink}#nri` }
   ];
   return <>
     <Topbar />
     <header className="site-header">
-      <a className="brand" href={homePage ? "#home" : "index.html"} aria-label="Elevate Realty home"><span className="brand-mark">E</span><span>ELEVATE <small>REALTY</small></span></a>
+      <a className="brand" href={homePage ? "#home" : "index.html"} aria-label="Elevate Realty home"><img className="brand-logo" src="/elevate-realty-logo.png" alt="Elevate Realty" /></a>
       <button className="menu-toggle" type="button" aria-label="Open navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "×" : "☰"}</button>
       <nav className={`main-nav${menuOpen ? " open" : ""}`} id="mainNav">
         {nav.map(item => <a key={item.title} className={(page === "rent" && item.title === "Rent") || (page === "properties" && item.title === "Buy") ? "active-page" : ""} href={item.href} onClick={() => setMenuOpen(false)}>{item.title}</a>)}
       </nav>
       <div className="header-actions">
-        {user
-          ? <button className="register-link" type="button" onClick={() => onAccount("account")}>My account</button>
-          : <><button className="login-link" type="button" onClick={() => onAccount("login")}>Log in</button><button className="register-link" type="button" onClick={() => onAccount("register")}>Register</button></>}
+        {user ? <>
+          <span className="account-nav-name">Hi, {user.name.split(" ")[0]}</span>
+          <button className="account-nav-link" type="button" onClick={onLogout}>Log out</button>
+        </> : <>
+          <button className="account-nav-link" type="button" onClick={() => onOpenAuth("login")}>Log in</button>
+          <button className="account-nav-link" type="button" onClick={() => onOpenAuth("register")}>Register</button>
+        </>}
         <a className="btn btn-dark btn-small" href={`${homeLink}#contact`}>Talk to an advisor <span>↗</span></a>
       </div>
     </header>
@@ -62,11 +83,33 @@ function Header({ page, onAccount, user }) {
 }
 
 function PropertyCard({ property, onDetails, saved, onSave }) {
+  const initialPhotoIndex = propertySlides.indexOf(property.image);
+  const [photoIndex, setPhotoIndex] = useState(initialPhotoIndex >= 0 ? initialPhotoIndex : 0);
+  const photoTimer = useRef(null);
+
+  useEffect(() => {
+    const nextIndex = propertySlides.indexOf(property.image);
+    setPhotoIndex(nextIndex >= 0 ? nextIndex : 0);
+  }, [property.image]);
+
+  useEffect(() => () => window.clearInterval(photoTimer.current), []);
+
+  function startPhotoSlides() {
+    window.clearInterval(photoTimer.current);
+    photoTimer.current = window.setInterval(() => {
+      setPhotoIndex(previous => (previous + 1) % propertySlides.length);
+    }, 1800);
+  }
+
+  function stopPhotoSlides() {
+    window.clearInterval(photoTimer.current);
+    photoTimer.current = null;
+  }
+
   return <article className="property-card">
-    <div className={`property-photo ${property.image}`}>
+    <div className={`property-photo ${propertySlides[photoIndex]}`} onMouseEnter={startPhotoSlides} onMouseLeave={stopPhotoSlides}>
       <span className="verified">✓ VERIFIED</span>
       <button className={`save-btn${saved ? " saved" : ""}`} type="button" aria-label={saved ? "Remove saved property" : "Save property"} onClick={() => onSave(property.id)}>{saved ? "♥" : "♡"}</button>
-      <span className="photo-count">{property.photos}</span>
     </div>
     <div className="property-info">
       <div className="property-meta"><span>{property.location.toUpperCase()} · {property.type.toUpperCase()}</span><span>{property.bedrooms}</span></div>
@@ -79,21 +122,40 @@ function PropertyCard({ property, onDetails, saved, onSave }) {
   </article>;
 }
 
-function PropertyGrid({ properties, onDetails, savedProperties, onSave }) {
-  return <div className="property-grid">
-    {properties.map(property => <PropertyCard key={property.id} property={property} onDetails={onDetails} saved={savedProperties.has(property.id)} onSave={onSave} />)}
+function PropertyGrid({ properties, onDetails, savedProperties, onSave, showAll = false }) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  useEffect(() => setCurrentIndex(0), [properties]);
+
+  function moveSlide(direction) {
+    if (properties.length <= 1) return;
+    setCurrentIndex(previous => (previous + direction + properties.length) % properties.length);
+  }
+
+  const visibleProperties = !showAll && properties.length > 3
+    ? Array.from({ length: 3 }, (_, offset) => properties[(currentIndex + offset) % properties.length])
+    : properties;
+
+  return <div className="property-carousel">
+    {!showAll && properties.length > 3 && <div className="property-carousel-controls" aria-label="Property carousel controls">
+      <button type="button" aria-label="Previous properties" onClick={() => moveSlide(-1)}>←</button>
+      <button type="button" aria-label="Next properties" onClick={() => moveSlide(1)}>→</button>
+    </div>}
+    <div className={`property-grid${showAll ? " all-listings" : ""}`} key={showAll ? "all" : currentIndex}>
+      {visibleProperties.map(property => <PropertyCard key={property.id} property={property} onDetails={onDetails} saved={savedProperties.has(property.id)} onSave={onSave} />)}
+    </div>
   </div>;
 }
 
-function SiteFooter({ page, onAccount }) {
+function SiteFooter({ page }) {
   const root = page === "home" ? "" : "index.html";
   return <footer className={`footer${page !== "home" ? " rent-footer" : ""}`}>
     {page === "home" ? <>
-      <div className="footer-top"><a className="brand brand-footer" href="#home"><span className="brand-mark">E</span><span>ELEVATE <small>REALTY</small></span></a><p>Hand us the headache.<br /><em>Enjoy the home.</em></p><a className="back-top" href="#home">Back to top ↑</a></div>
+      <div className="footer-top"><a className="brand brand-footer" href="#home" aria-label="Elevate Realty home"><img className="brand-logo" src="/elevate-realty-logo.png" alt="Elevate Realty" /></a><p>Hand us the headache.<br /><em>Enjoy the home.</em></p><a className="back-top" href="#home">Back to top ↑</a></div>
       <div className="footer-links">
         <div><small>EXPLORE</small><a href="#buy">Buy property</a><a href="rent.html">Rent property</a><a href="#sell">Sell property</a><a href="properties.html">All properties</a></div>
         <div><small>SERVICES</small><a href="#management">Property management</a><a href="#contact">Legal &amp; checks</a><a href="#nri">NRI desk</a><a href="#contact">Home services</a></div>
-        <div><small>COMPANY</small><a href="#about">About us</a><a href="#contact">Contact</a><button type="button" onClick={() => onAccount("login")}>Login / Register</button></div>
+        <div><small>COMPANY</small><a href="#about">About us</a><a href="#contact">Contact</a></div>
         <Newsletter />
       </div>
     </> : null}
@@ -125,12 +187,13 @@ function Newsletter() {
 
 function Assistant() {
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState("menu");
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState([{ role: "bot", text: "Hello! I can help you explore properties, rental options, and investment guidance." }]);
   const messagesRef = useRef(null);
   useEffect(() => {
-    if (open) messagesRef.current?.scrollTo({ top: messagesRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, open]);
+    if (open && mode === "chat") messagesRef.current?.scrollTo({ top: messagesRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, open, mode]);
 
   function reply(question) {
     const text = question.toLowerCase();
@@ -150,95 +213,46 @@ function Assistant() {
     window.setTimeout(() => setMessages(previous => [...previous, { role: "bot", text: reply(question) }]), 350);
   }
 
+  function closeSupport() {
+    setOpen(false);
+    setMode("menu");
+  }
+
   return <div className="ai-assistant">
-    <button className="ai-toggle" type="button" aria-label="Open chat support" aria-expanded={open} onClick={() => setOpen(!open)}>✦<span>Chat Support</span></button>
+    <button className="ai-toggle" type="button" aria-label="Open support" aria-expanded={open} onClick={() => open ? closeSupport() : setOpen(true)}>✦<span>Support</span></button>
     <div className={`ai-panel${open ? " open" : ""}`} aria-hidden={!open}>
-      <div className="ai-header"><div><p>CHAT SUPPORT</p><strong>How can we help?</strong></div><button type="button" aria-label="Close chat support" onClick={() => setOpen(false)}>×</button></div>
-      <div className="ai-messages" ref={messagesRef} aria-live="polite">{messages.map((message, index) => <div key={`${index}-${message.role}`} className={`ai-message ${message.role}`}>{message.text}</div>)}</div>
-      <div className="ai-suggestions">{["Show me properties", "Help me rent a home", "Contact an advisor"].map(question => <button key={question} type="button" onClick={() => send(question)}>{question === "Show me properties" ? "Show properties" : question === "Help me rent a home" ? "Rent a home" : "Contact advisor"}</button>)}</div>
-      <form className="ai-form" onSubmit={event => { event.preventDefault(); send(input); }}><input value={input} onChange={event => setInput(event.target.value)} placeholder="Ask about a property..." autoComplete="off" /><button type="submit" aria-label="Send message">→</button></form>
+      <div className="ai-header">
+        {mode !== "menu" && <button className="ai-back" type="button" aria-label="Back to support options" onClick={() => setMode("menu")}>←</button>}
+        <div><p>SUPPORT</p><strong>{mode === "chat" ? "Chat support" : mode === "call" ? "Call support" : "How can we help?"}</strong></div>
+        <button type="button" aria-label="Close support" onClick={closeSupport}>×</button>
+      </div>
+      {mode === "menu" && <div className="support-options">
+        <button type="button" onClick={() => setMode("chat")}><span className="support-option-icon">◉</span><span><strong>Chat support</strong><small>Get instant answers to your questions</small></span><span className="support-option-arrow">→</span></button>
+        <button type="button" onClick={() => setMode("call")}><span className="support-option-icon">☎</span><span><strong>Call support</strong><small>Talk with an Elevate Realty advisor</small></span><span className="support-option-arrow">→</span></button>
+      </div>}
+      {mode === "chat" && <>
+        <div className="ai-messages" ref={messagesRef} aria-live="polite">{messages.map((message, index) => <div key={`${index}-${message.role}`} className={`ai-message ${message.role}`}>{message.text}</div>)}</div>
+        <div className="ai-suggestions">{["Show me properties", "Help me rent a home", "Contact an advisor"].map(question => <button key={question} type="button" onClick={() => send(question)}>{question === "Show me properties" ? "Show properties" : question === "Help me rent a home" ? "Rent a home" : "Contact advisor"}</button>)}</div>
+        <form className="ai-form" onSubmit={event => { event.preventDefault(); send(input); }}><input value={input} onChange={event => setInput(event.target.value)} placeholder="Ask about a property..." autoComplete="off" /><button type="submit" aria-label="Send message">→</button></form>
+      </>}
+      {mode === "call" && <div className="call-support">
+        <span className="call-support-icon">☎</span>
+        <p className="eyebrow">SCHEDULE A CONVERSATION</p>
+        <h3>Speak with an advisor</h3>
+        <p>Share your details and preferred interest in the enquiry form. An Elevate Realty advisor will call you back.</p>
+        <a className="support-call-button" href="#contact" onClick={closeSupport}>Request a call <span>→</span></a>
+        <a className="support-email" href="mailto:hello@elevaterealty.in">hello@elevaterealty.in</a>
+      </div>}
     </div>
   </div>;
 }
 
-function Dialogs({ selectedProperty, setSelectedProperty, account, setAccount, user }) {
+function Dialogs({ selectedProperty, setSelectedProperty }) {
   const propertyRef = useRef(null);
-  const accountRef = useRef(null);
   useEffect(() => {
     if (selectedProperty) propertyRef.current?.showModal();
     else if (propertyRef.current?.open) propertyRef.current.close();
   }, [selectedProperty]);
-  useEffect(() => {
-    if (account) accountRef.current?.showModal();
-    else if (accountRef.current?.open) accountRef.current.close();
-  }, [account]);
-  const isRegister = account === "register";
-  const isAccountView = account === "account" && user;
-  const [accountStatus, setAccountStatus] = useState({ message: "", type: "" });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  useEffect(() => setAccountStatus({ message: "", type: "" }), [account]);
-
-  async function submitAccountForm(event) {
-    event.preventDefault();
-    if (!supabase) {
-      setAccountStatus({
-        message: "Authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in the frontend environment.",
-        type: "error"
-      });
-      return;
-    }
-
-    const form = event.currentTarget;
-    const formData = new FormData(form);
-    const email = String(formData.get("email") || "").trim();
-    const password = String(formData.get("password") || "");
-    setIsSubmitting(true);
-    setAccountStatus({ message: "", type: "" });
-
-    try {
-      if (isRegister) {
-        const name = String(formData.get("name") || "").trim();
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { data: { full_name: name } }
-        });
-        if (error) throw error;
-        setAccountStatus({
-          message: data.session
-            ? "Account created and signed in."
-            : "Account created. Check your email to confirm your address before signing in.",
-          type: "success"
-        });
-        if (data.session) setAccount("account");
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        setAccountStatus({ message: "Signed in successfully.", type: "success" });
-        setAccount("account");
-      }
-      form.reset();
-    } catch (error) {
-      setAccountStatus({ message: error.message, type: "error" });
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  async function signOut() {
-    if (!supabase) return;
-    setIsSubmitting(true);
-    setAccountStatus({ message: "", type: "" });
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      setAccount(null);
-    } catch (error) {
-      setAccountStatus({ message: error.message, type: "error" });
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
 
   return <>
     <dialog ref={propertyRef} className="property-dialog" onClose={() => setSelectedProperty(null)} onClick={event => { if (event.target === propertyRef.current) propertyRef.current.close(); }}>
@@ -248,45 +262,20 @@ function Dialogs({ selectedProperty, setSelectedProperty, account, setAccount, u
       <div className="dialog-facts"><span>✓ Verified listing</span><span>Video walkthrough available</span><span>Site visit on request</span></div>
       <a className="btn btn-dark" href={window.location.pathname === "/index.html" || window.location.pathname === "/" ? "#contact" : "index.html#contact"} onClick={() => propertyRef.current.close()}>Enquire about this property ↗</a>
     </dialog>
-    <dialog ref={accountRef} className="property-dialog login-dialog" onClose={() => setAccount(null)}>
-      <button className="dialog-close" type="button" aria-label="Close" onClick={() => accountRef.current.close()}>×</button>
-      <p className="eyebrow">{isAccountView ? "YOUR ACCOUNT" : isRegister ? "JOIN ELEVATE" : "WELCOME TO ELEVATE"}</p>
-      <h2>{isAccountView ? "You're signed in." : isRegister ? "Create your account." : "Sign in to your space."}</h2>
-      {isAccountView ? <>
-        <p>{user.email}</p>
-        <button className="btn btn-dark" type="button" onClick={signOut} disabled={isSubmitting}>{isSubmitting ? "Signing out..." : "Log out"}</button>
-      </> : <>
-        <form onSubmit={submitAccountForm}>
-          {isRegister && <label>Full name<input type="text" name="name" required maxLength="120" placeholder="Enter your name" /></label>}
-          <label>Email address<input type="email" name="email" required autoComplete="email" placeholder="you@example.com" /></label>
-          <label>Password<input type="password" name="password" required minLength="6" autoComplete={isRegister ? "new-password" : "current-password"} placeholder="At least 6 characters" /></label>
-          <button className="btn btn-dark" type="submit" disabled={isSubmitting}>{isSubmitting ? "Please wait..." : isRegister ? "Create account" : "Login"}</button>
-        </form>
-        <p className={`form-status${accountStatus.type ? ` ${accountStatus.type}` : ""}`} aria-live="polite">{accountStatus.message}</p>
-        <p className="account-switch">
-          {isRegister ? "Already have an account?" : "New to Elevate?"}{" "}
-          <button type="button" onClick={() => setAccount(isRegister ? "login" : "register")}>{isRegister ? "Log in" : "Register"}</button>
-        </p>
-      </>}
-    </dialog>
   </>;
 }
 
-function EnquiryToast({ message }) {
-  if (!message) return null;
-  return <div className="enquiry-notification show" role="status" aria-live="polite">
-    <span className="notification-icon">✓</span><div><strong>{message}</strong><small>Thank you! Our team will contact you soon.</small></div>
-  </div>;
-}
-
-function HomePage({ onAccount, onProperty, savedProperties, onSave, onEnquiry }) {
+function HomePage({ onEnquiry, onProperty, savedProperties, onSave }) {
   const [searchMode, setSearchMode] = useState("Buy");
   const [location, setLocation] = useState("all");
   const [type, setType] = useState("all");
   const [budget, setBudget] = useState("all");
   const [filterMessage, setFilterMessage] = useState("");
   const [submittedFilters, setSubmittedFilters] = useState(null);
+  const [buyListings, setBuyListings] = useState(buyProperties);
+  const [listingNotice, setListingNotice] = useState("");
   const [investmentAmount, setInvestmentAmount] = useState(10000000);
+  const [investmentLocation, setInvestmentLocation] = useState("Kokapet");
   const [forecastYears, setForecastYears] = useState(5);
   const [valuation, setValuation] = useState({ location: "Kokapet", type: "Apartment", area: 1650, age: "new" });
   const [listings, setListings] = useState([]);
@@ -294,8 +283,10 @@ function HomePage({ onAccount, onProperty, savedProperties, onSave, onEnquiry })
   const [isSubmittingListing, setIsSubmittingListing] = useState(false);
   const [photoHint, setPhotoHint] = useState("Up to 8 images. Demo only: files are not uploaded.");
   const [photoError, setPhotoError] = useState(false);
+  const [heroIndex, setHeroIndex] = useState(0);
   const sellFormRef = useRef(null);
-  const featured = buyProperties.slice(0, 3);
+  const storyVideoRef = useRef(null);
+  const featured = buyListings;
   const shownFeatured = submittedFilters
     ? featured.filter(property =>
       (submittedFilters.location === "all" || property.location === submittedFilters.location) &&
@@ -303,8 +294,47 @@ function HomePage({ onAccount, onProperty, savedProperties, onSave, onEnquiry })
       (submittedFilters.budget === "all" || (submittedFilters.budget === "under1" && property.value < 1) || (submittedFilters.budget === "1to2" && property.value >= 1 && property.value <= 2) || (submittedFilters.budget === "above2" && property.value > 2))
     )
     : featured;
-  const investLow = investmentAmount * Math.pow(1.04, forecastYears);
-  const investHigh = investmentAmount * Math.pow(1.06, forecastYears);
+  const locationGrowthFactor = {
+    Kokapet: 1,
+    "Financial District": 0.98,
+    Kondapur: 0.96,
+    Narsingi: 0.94,
+    Tellapur: 0.92,
+    "Hitec City": 0.99,
+    Gachibowli: 0.97
+  }[investmentLocation] || 1;
+  const investLow = investmentAmount * locationGrowthFactor * Math.pow(1.04, forecastYears);
+  const investHigh = investmentAmount * locationGrowthFactor * Math.pow(1.06, forecastYears);
+  useEffect(() => {
+    let active = true;
+    apiRequest("/properties?mode=Buy")
+      .then(result => {
+        if (!Array.isArray(result.properties)) throw new Error("The API returned an invalid properties list.");
+        if (active) {
+          setBuyListings(result.properties.map(mapApiProperty));
+          setListingNotice("");
+        }
+      })
+      .catch(error => {
+        if (active) setListingNotice(`Showing sample listings because the API is unavailable: ${error.message}`);
+      });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setHeroIndex(previous => (previous + 1) % heroSlides.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+  function playStoryVideo() {
+    const video = storyVideoRef.current;
+    if (!video) return;
+    video.muted = true;
+    video.play().catch(error => console.error("Could not play the story video:", error));
+  }
+  function pauseStoryVideo() {
+    if (storyVideoRef.current) storyVideoRef.current.pause();
+  }
   const rate = (sellRates[valuation.location] || 7500) * typeFactors[valuation.type] * ageFactors[valuation.age];
   const valuationValid = Number(valuation.area) >= 200 && Number(valuation.area) <= 50000;
   const valuationMid = rate * Number(valuation.area || 0);
@@ -401,8 +431,11 @@ function HomePage({ onAccount, onProperty, savedProperties, onSave, onEnquiry })
 
   return <>
     <section className="hero" id="home">
-      <div className="hero-image"></div><div className="hero-content"><p className="eyebrow light">REAL ESTATE, REIMAGINED</p><h1>Find a place<br />to <em>belong.</em></h1><p className="hero-copy">Thoughtfully verified homes. Clear advice. A better experience from the first search to the keys in your hand.</p><a className="btn btn-light" href="#buy">Explore properties <span>↗</span></a></div>
+      <div className="hero-image" style={{ backgroundImage: `linear-gradient(90deg,rgba(19,29,23,.86) 0%,rgba(19,29,23,.57) 42%,rgba(19,29,23,.05) 100%),url("${heroSlides[heroIndex]}")` }}></div><div className="hero-content"><p className="eyebrow light">REAL ESTATE, REIMAGINED</p><h1>Find a place<br />to <em>belong.</em></h1><p className="hero-copy">Thoughtfully verified homes. Clear advice. A better experience from the first search to the keys in your hand.</p><a className="btn btn-light" href="#buy">Explore properties <span>↗</span></a></div>
       <div className="hero-note"><span className="note-line"></span><span>Curated homes across<br />Hyderabad</span></div>
+      <div className="hero-controls" aria-label="Hero photo controls">
+        {heroSlides.map((_, index) => <button key={index} type="button" className={index === heroIndex ? "active" : ""} aria-label={`Show photo ${index + 1}`} onClick={() => setHeroIndex(index)} />)}
+      </div>
     </section>
 
     <section className="search-wrap" aria-label="Property search">
@@ -420,10 +453,10 @@ function HomePage({ onAccount, onProperty, savedProperties, onSave, onEnquiry })
     <section className="section properties-section" id="buy">
       <div className="section-heading"><div><p className="eyebrow">A PLACE TO CALL YOURS</p><h2>Featured <em>properties</em></h2></div><a className="text-link" href="properties.html">View all properties <span>↗</span></a></div>
       <PropertyGrid properties={shownFeatured} onDetails={onProperty} savedProperties={savedProperties} onSave={onSave} />
-      <p className="filter-message" aria-live="polite">{filterMessage}</p>
+      <p className={`filter-message${listingNotice ? " error" : ""}`} aria-live="polite">{filterMessage || listingNotice}</p>
     </section>
 
-    <section className="video-banner"><div className="video-overlay"><p className="eyebrow light">SEE IT BEFORE YOU VISIT</p><h2>Every home has a story.<br /><em>See the real one.</em></h2><p>Explore agent-led video walkthroughs and get a feel for the space before booking a visit.</p><a href="#videos" className="btn btn-light">Explore video tours <span>↗</span></a></div></section>
+    <section className="video-banner" onMouseEnter={playStoryVideo} onMouseLeave={pauseStoryVideo}><div className="video-overlay"><p className="eyebrow light">SEE IT BEFORE YOU VISIT</p><h2>Every home has a story.<br /><em>See the real one.</em></h2><p>Explore agent-led video walkthroughs and get a feel for the space before booking a visit.</p></div><video className="story-video" id="story-video" ref={storyVideoRef} loop muted preload="metadata" playsInline><source src="/final-video.mp4?v=compressed" type="video/mp4" />Your browser does not support embedded videos.</video></section>
 
     <section className="section sell-section" id="sell">
       <div className="section-heading"><div><p className="eyebrow">SELL WITH ELEVATE</p><h2>Sell your property,<br /><em>without the stress.</em></h2></div><p className="section-side-copy">Get an indicative valuation in seconds, then list with our team. We verify, photograph and present your home to serious buyers.</p></div>
@@ -474,7 +507,7 @@ function HomePage({ onAccount, onProperty, savedProperties, onSave, onEnquiry })
 
     <section className="investment-section" id="invest">
       <div className="investment-image"></div><div className="investment-content"><p className="eyebrow light">THINK BEYOND TODAY</p><h2>Make your next move<br /><em>an informed one.</em></h2><p>Explore property opportunities with estimated value and rental ranges over time. Our advisors help you understand the factors behind every decision.</p>
-        <div className="forecast-box"><label htmlFor="investmentAmount">PROPERTY VALUE</label><div className="forecast-input"><span>₹</span><input id="investmentAmount" type="number" value={investmentAmount} min="1000000" step="500000" onChange={event => setInvestmentAmount(Number(event.target.value))} /></div><label htmlFor="forecastYears">TIME HORIZON</label><select id="forecastYears" value={forecastYears} onChange={event => setForecastYears(Number(event.target.value))}><option value="3">3 years</option><option value="5">5 years</option><option value="7">7 years</option><option value="10">10 years</option></select><div className="forecast-result"><span>ILLUSTRATIVE VALUE RANGE</span><strong>{formatPrice(investLow)} – {formatPrice(investHigh)}</strong><small>Illustration only, not a guaranteed return or investment advice.</small></div></div>
+        <div className="forecast-box"><label htmlFor="investmentAmount">PROPERTY VALUE</label><div className="forecast-input"><span>₹</span><input id="investmentAmount" type="number" value={investmentAmount} min="1000000" step="500000" onChange={event => setInvestmentAmount(Number(event.target.value))} /></div><label htmlFor="investmentLocation">LOCATION</label><select id="investmentLocation" value={investmentLocation} onChange={event => setInvestmentLocation(event.target.value)}>{["Kokapet", "Financial District", "Kondapur", "Narsingi", "Tellapur", "Hitec City", "Gachibowli"].map(name => <option key={name}>{name}</option>)}</select><label htmlFor="forecastYears">TIME HORIZON</label><select id="forecastYears" value={forecastYears} onChange={event => setForecastYears(Number(event.target.value))}><option value="3">3 years</option><option value="5">5 years</option><option value="7">7 years</option><option value="10">10 years</option></select><div className="forecast-result"><span>ILLUSTRATIVE VALUE RANGE</span><strong>{formatPrice(investLow)} – {formatPrice(investHigh)}</strong><small>Illustration only, not a guaranteed return or investment advice.</small></div></div>
         <a className="btn btn-light" href="#contact">Speak to an advisor <span>↗</span></a>
       </div>
     </section>
@@ -490,7 +523,7 @@ function HomePage({ onAccount, onProperty, savedProperties, onSave, onEnquiry })
 
     <section className="nri-section" id="nri"><div className="nri-content"><p className="eyebrow light">YOUR HOME, EVEN FROM FAR AWAY</p><h2>Hyderabad is home.<br /><em>Wherever you are.</em></h2><p>Our NRI desk helps you buy, rent out or manage your property from abroad, with scheduled calls and monthly photo and video updates.</p><a href="#contact" className="btn btn-light">Connect with NRI desk <span>↗</span></a></div><div className="nri-image"></div></section>
 
-    <section className="section about-section" id="about"><div className="about-mark">E</div><div><p className="eyebrow">A MORE TRUSTED PROPERTY EXPERIENCE</p><h2>Good decisions begin<br />with <em>good people.</em></h2><p>Elevate Realty brings buyers, owners, builders and trusted service partners together. Our approach is simple: verify before listing, communicate clearly and stay available after the deal.</p><div className="trust-points"><span>✓ Verified listings</span><span>✓ Video walkthroughs</span><span>✓ Human-led advice</span></div></div></section>
+    <section className="section about-section" id="about"><div className="about-mark"><img className="about-logo" src="/elevate-realty-logo.png" alt="Elevate Realty" /></div><div><p className="eyebrow">A MORE TRUSTED PROPERTY EXPERIENCE</p><h2>Good decisions begin<br />with <em>good people.</em></h2><p>Elevate Realty brings buyers, owners, builders and trusted service partners together. Our approach is simple: verify before listing, communicate clearly and stay available after the deal.</p><div className="trust-points"><span>✓ Verified listings</span><span>✓ Video walkthroughs</span><span>✓ Human-led advice</span></div></div></section>
 
     <ContactSection onSubmit={onEnquiry} />
   </>;
@@ -517,6 +550,7 @@ function ContactSection({ onSubmit }) {
         }
       });
       form.reset();
+      setStatus("Enquiry submitted successfully.");
       onSubmit();
     } catch (error) {
       setStatus(`Unable to submit your enquiry: ${error.message}`);
@@ -526,7 +560,7 @@ function ContactSection({ onSubmit }) {
   }
   return <section className="section contact-section" id="contact">
     <div className="contact-copy"><p className="eyebrow">LET'S FIND YOUR NEXT STEP</p><h2>Tell us what<br />you're <em>looking for.</em></h2><p>Share a few details. An Elevate Realty advisor will get in touch to understand what matters to you.</p><div className="contact-detail"><span>✉</span><div><small>EMAIL</small><strong>hello@elevaterealty.in</strong></div></div><div className="contact-detail"><span>⌕</span><div><small>LOCATION</small><strong>Hyderabad, Telangana, India</strong></div></div></div>
-    <form className="contact-form" onSubmit={submit}><div className="form-row"><label>Your name<input required name="name" placeholder="Enter your name" /></label><label>Phone number<input required name="phone" type="tel" pattern="(?:[0-9 +]|-){8,16}" placeholder="+91 98765 43210" /></label></div><label>Email address<input required name="email" type="email" placeholder="you@example.com" /></label><label>I'm interested in<select name="interest"><option>Buying a property</option><option>Renting a property</option><option>Selling a property</option><option>Property investment</option><option>Property management</option><option>NRI services</option></select></label><label>Tell us a little more<textarea name="message" rows="3" placeholder="Preferred location, budget or any questions..." /></label><button className="btn btn-dark" type="submit" disabled={isSubmitting}>{isSubmitting ? "Submitting..." : "Submit Enquiry"} <span>→</span></button><p className={`form-status${status ? " error" : ""}`} aria-live="polite">{status}</p></form>
+    <form className="contact-form" onSubmit={submit}><div className="form-row"><label>Your name<input required name="name" placeholder="Enter your name" /></label><label>Phone number<input required name="phone" type="tel" pattern="(?:[0-9 +]|-){8,16}" placeholder="+91 98765 43210" /></label></div><label>Email address<input required name="email" type="email" placeholder="you@example.com" /></label><label>I'm interested in<select name="interest"><option>Buying a property</option><option>Renting a property</option><option>Selling a property</option><option>Property investment</option><option>Property management</option><option>NRI services</option></select></label><label>Tell us a little more<textarea name="message" rows="3" placeholder="Preferred location, budget or any questions..." /></label><button className="btn btn-dark" type="submit" disabled={isSubmitting}>{isSubmitting ? "Submitting..." : "Submit Enquiry"} <span>→</span></button><p className={`form-status${status.startsWith("Unable") ? " error" : " success"}`} aria-live="polite">{status}</p></form>
   </section>;
 }
 
@@ -544,17 +578,13 @@ function ListingsPage({ page, onProperty, savedProperties, onSave }) {
     const query = page === "rent" ? "?mode=Rent" : "";
     apiRequest(`/properties${query}`)
       .then(result => {
+        if (!Array.isArray(result.properties)) throw new Error("The API returned an invalid properties list.");
         if (!active) return;
-        const rows = result.properties.map(property => ({
-          ...property,
-          price: property.priceLabel || `₹${property.price}`,
-          value: property.mode === "Buy" ? Number(property.price) / 10000000 : undefined
-        }));
-        setInventory(rows);
+        setInventory(result.properties.map(mapApiProperty));
         setApiNotice("");
       })
       .catch(error => {
-        if (active) setApiNotice(`Showing sample listings because the backend is unavailable: ${error.message}`);
+        if (active) setApiNotice(`Showing sample listings because the API is unavailable: ${error.message}`);
       });
     return () => { active = false; };
   }, [page]);
@@ -572,43 +602,44 @@ function ListingsPage({ page, onProperty, savedProperties, onSave }) {
           </select>
         </label>
       </div>
-      <PropertyGrid properties={visible} onDetails={onProperty} savedProperties={savedProperties} onSave={onSave} />
+      <PropertyGrid properties={visible} onDetails={onProperty} savedProperties={savedProperties} onSave={onSave} showAll />
       <p className={`filter-message${apiNotice ? " error" : ""}`} aria-live="polite">{apiNotice || (filter !== "all" ? `${visible.length} ${page === "rent" ? "rental " : ""}properties shown.` : "")}</p>
     </section>
   </>;
 }
 
+function EnquiryToast({ message }) {
+  if (!message) return null;
+  return <div className="enquiry-notification show" role="status" aria-live="polite">
+    <span className="notification-icon">✓</span><div><strong>{message}</strong><small>Thank you! Our team will contact you soon.</small></div>
+  </div>;
+}
+
 export default function App() {
   const pathname = window.location.pathname.toLowerCase();
-  const page = pathname.endsWith("rent.html") ? "rent" : pathname.endsWith("properties.html") ? "properties" : "home";
+  const page = pathname.endsWith("sales.html") ? "sales" : pathname.endsWith("organization.html") ? "organization" : pathname.endsWith("admin.html") ? "admin" : pathname.endsWith("rent.html") ? "rent" : pathname.endsWith("properties.html") ? "properties" : "home";
   const [selectedProperty, setSelectedProperty] = useState(null);
   const [savedProperties, setSavedProperties] = useState(new Set());
-  const [account, setAccount] = useState(null);
-  const [user, setUser] = useState(null);
   const [toast, setToast] = useState("");
+  const [user, setUser] = useState(null);
+  const [authDialog, setAuthDialog] = useState({ open: false, mode: "login" });
+  const [accountMessage, setAccountMessage] = useState("");
   const toastTimer = useRef(null);
   useEffect(() => {
-    document.title = page === "rent" ? "Rent Properties | Elevate Realty" : page === "properties" ? "All Properties | Elevate Realty" : "Elevate Realty | Find a place to belong";
-    if (window.location.hash === "#register") setAccount("register");
-    if (window.location.hash === "#login") setAccount("login");
+    let active = true;
+    apiRequest("/auth/me")
+      .then(result => {
+        if (active) setUser(result.user);
+      })
+      .catch(error => {
+        if (active) setAccountMessage(`Unable to check account status: ${error.message}`);
+      });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    document.title = page === "sales" ? "Sales Dashboard | Elevate Realty" : page === "organization" ? "Organization Dashboard | Elevate Realty" : page === "admin" ? "Admin Dashboard | Elevate Realty" : page === "rent" ? "Rent Properties | Elevate Realty" : page === "properties" ? "All Properties | Elevate Realty" : "Elevate Realty | Find a place to belong";
     return () => window.clearTimeout(toastTimer.current);
   }, [page]);
-  useEffect(() => {
-    if (!supabase) return undefined;
-    let active = true;
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (!active) return;
-      if (error) console.error("Could not restore the Supabase session:", error);
-      setUser(data.session?.user || null);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user || null);
-    });
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, []);
   function toggleSaved(id) {
     setSavedProperties(previous => {
       const next = new Set(previous);
@@ -622,14 +653,41 @@ export default function App() {
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(""), 4000);
   }
+  function openAuth(mode) {
+    setAccountMessage("");
+    setAuthDialog({ open: true, mode });
+  }
+  async function logout() {
+    setAccountMessage("");
+    try {
+      await apiRequest("/auth/logout", { method: "POST", body: {} });
+      setUser(null);
+    } catch (error) {
+      setAccountMessage(`Unable to log out: ${error.message}`);
+    }
+  }
+  if (page === "admin" || page === "organization" || page === "sales") {
+    return <Suspense fallback={<p>Loading dashboard access…</p>}><DashboardPortal page={page} /></Suspense>;
+  }
   return <>
-    <Header page={page} onAccount={setAccount} user={user} />
+    <Header page={page} user={user} onOpenAuth={openAuth} onLogout={logout} />
+    {accountMessage && <p className="account-status" role="status">{accountMessage}</p>}
     <main>
-      {page === "home" ? <HomePage onAccount={setAccount} onProperty={setSelectedProperty} savedProperties={savedProperties} onSave={toggleSaved} onEnquiry={showEnquiry} /> : <ListingsPage page={page} onProperty={setSelectedProperty} savedProperties={savedProperties} onSave={toggleSaved} />}
+      {page === "home" ? <HomePage onEnquiry={showEnquiry} onProperty={setSelectedProperty} savedProperties={savedProperties} onSave={toggleSaved} /> : <ListingsPage page={page} onProperty={setSelectedProperty} savedProperties={savedProperties} onSave={toggleSaved} />}
     </main>
-    <SiteFooter page={page} onAccount={setAccount} />
+    <SiteFooter page={page} />
     {page === "home" && <EnquiryToast message={toast} />}
     <Assistant />
-    <Dialogs selectedProperty={selectedProperty} setSelectedProperty={setSelectedProperty} account={account} setAccount={setAccount} user={user} />
+    <Dialogs selectedProperty={selectedProperty} setSelectedProperty={setSelectedProperty} />
+    <AuthDialog
+      open={authDialog.open}
+      mode={authDialog.mode}
+      onModeChange={mode => setAuthDialog(current => ({ ...current, mode }))}
+      onSuccess={authenticatedUser => {
+        setUser(authenticatedUser);
+        setAuthDialog(current => ({ ...current, open: false }));
+      }}
+      onClose={() => setAuthDialog(current => ({ ...current, open: false }))}
+    />
   </>;
 }

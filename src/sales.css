@@ -1,0 +1,60 @@
+.sales-shell .admin-brand span{color:#c7ad7c}
+.sales-stats .admin-stat-card strong{font-size:25px}
+.sales-pipeline-overview,.sales-followups{margin-bottom:17px;padding:21px}
+.sales-stage-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.sales-stage-card{min-width:0;padding:13px 10px;border:1px solid #eeeee9;background:#fff;display:flex;flex-direction:column;align-items:flex-start;text-align:left;cursor:pointer;transition:border-color .18s ease,transform .18s ease}
+.sales-stage-card:hover{border-color:#b69a65;transform:translateY(-2px)}
+.sales-stage-index{color:#9a8050;font-size:8px;letter-spacing:.1em}
+.sales-stage-card strong{margin-top:11px;color:#364139;font:500 13px "Playfair Display",serif}
+.sales-stage-card b{margin-top:8px;color:#26332b;font:500 23px "Playfair Display",serif}
+.sales-stage-card small{margin-top:2px;color:#858b82;font-size:8px}
+.sales-stage-won{background:#f8faf6}
+.sales-stage-lost{background:#faf8f7}
+.sales-followups{padding-bottom:10px}
+.sales-leads-panel{padding:0}
+.sales-leads-heading{padding:21px 21px 0}
+.sales-leads-heading h2 span{margin-left:7px;color:#959a92;font:400 11px "DM Sans",sans-serif}
+.sales-leads-panel .admin-table{min-width:860px}
+.sales-leads-panel .admin-table th:first-child,.sales-leads-panel .admin-table td:first-child{padding-left:21px}
+.sales-leads-panel .admin-table th:last-child,.sales-leads-panel .admin-table td:last-child{padding-right:21px}
+.sales-lead-cell{display:flex;align-items:center;gap:9px}
+.sales-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;background:#f1eee4;color:#826b40;font-size:8px;font-weight:700}
+.sales-lead-cell strong,.sales-lead-cell small{display:block}
+.sales-lead-cell strong{color:#354139;font-size:9px;font-weight:600}
+.sales-lead-cell small{margin-top:3px;color:#8a8e86;font-size:8px}
+.sales-followup-date,.sales-next-step{display:block}
+.sales-followup-date{color:#4d594f;font-size:9px}
+.sales-next-step{margin-top:3px;color:#888e85;font-size:8px;white-space:nowrap}
+.sales-stage-select{max-width:116px;padding:5px 16px 5px 7px;border:1px solid #e7e8e2;background:#fff;color:#536054;font:9px "DM Sans",sans-serif}
+.sales-stage-select.stage-won{background:#edf3eb;color:#587353}
+.sales-stage-select.stage-lost{background:#f4eeeb;color:#916757}
+.sales-stage-select.stage-viewing,.sales-stage-select.stage-negotiation{background:#f5f0e4;color:#927745}
+.sales-followups .admin-table{min-width:720px}
+@media(max-width:1000px){
+  .sales-stage-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:680px){
+  .sales-stage-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sales-leads-heading{align-items:flex-start;flex-direction:column;padding:17px 15px 13px}
+  .sales-leads-heading .admin-property-tools{width:100%}
+  .sales-leads-heading .admin-property-tools select{max-width:115px}
+  .sales-pipeline-overview,.sales-followups{padding:15px}
+  .sales-stats .admin-stat-card strong{font-size:22px}
+}
+.sales-stage-card:hover{border-color:var(--brand-green)}
+.sales-stage-index{color:var(--brand-green)}
+.sales-stage-card strong,.sales-stage-card b{color:var(--brand-teal)}
+.sales-avatar{background:#edf4e7;color:var(--brand-green)}
+.sales-stage-select:focus{border-color:var(--brand-green)}
+.sales-pipeline-overview,.sales-followups,.sales-leads-panel{border-color:#dbe8e8;border-radius:12px;box-shadow:0 8px 24px #317a8b0b}
+.sales-stage-card{border-color:#dbe8e8;border-top:3px solid #72aeb5;border-radius:9px;box-shadow:0 4px 14px #317a8b08}
+.sales-stage-card:nth-child(1){border-top-color:var(--brand-teal)}
+.sales-stage-card:nth-child(2){border-top-color:#4b91a0}
+.sales-stage-card:nth-child(3){border-top-color:var(--brand-green)}
+.sales-stage-card:nth-child(4){border-top-color:#83a755}
+.sales-stage-card:nth-child(5){border-top-color:#6b9f4d}
+.sales-stage-card:nth-child(6){border-top-color:#b78a80}
+.sales-stage-card:hover{box-shadow:0 9px 22px #317a8b17}
+.sales-avatar{border-radius:10px}
+.sales-stage-select{border-radius:6px}
+.sales-lead-table tbody tr:hover td{background:#f5faf9}

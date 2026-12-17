@@ -1,25 +1,33 @@
-import pg from "pg";
+import { MongoClient } from "mongodb";
 
-const { Pool } = pg;
-const databaseUrl = process.env.DATABASE_URL;
-const databaseConfig = databaseUrl
-  ? { connectionString: databaseUrl }
-  : process.env.DB_HOST && process.env.DB_NAME && process.env.DB_USER && process.env.DB_PASSWORD
-    ? {
-        host: process.env.DB_HOST,
-        port: Number(process.env.DB_PORT || 5432),
-        database: process.env.DB_NAME,
-        user: process.env.DB_USER,
-        password: process.env.DB_PASSWORD
-      }
-    : null;
+const mongoUri = process.env.MONGODB_URI;
+const databaseName = process.env.MONGODB_DB || "elevate_realty";
 
-if (!databaseConfig) {
-  throw new Error("Configure DATABASE_URL or DB_HOST, DB_NAME, DB_USER, and DB_PASSWORD in the backend environment.");
+if (!mongoUri) {
+  throw new Error("Configure MONGODB_URI in backend/.env.");
 }
 
-export const pool = new Pool(databaseConfig);
+let client;
+let databasePromise;
 
-pool.on("error", error => {
-  console.error("Unexpected PostgreSQL connection error:", error);
-});
+export function connectToDatabase() {
+  if (!mongoUri) {
+    throw new Error("Configure MONGODB_URI in backend/.env.");
+  }
+  if (!client) client = new MongoClient(mongoUri);
+  if (!databasePromise) {
+    databasePromise = client.connect()
+      .then(() => client.db(databaseName))
+      .catch(error => {
+        databasePromise = undefined;
+        throw error;
+      });
+  }
+  return databasePromise;
+}
+
+export async function closeDatabase() {
+  if (client) await client.close();
+  client = undefined;
+  databasePromise = undefined;
+}
