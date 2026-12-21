@@ -346,3 +346,7 @@ body{background:#f5f9f8}
 .package:hover,.package:focus-within,.package:active{animation:package-card-bob .55s ease-in-out infinite alternate}
 @keyframes package-card-bob{to{transform:translateY(-5px)}}
 @media(prefers-reduced-motion:reduce){.package:hover,.package:focus-within,.package:active{animation:none}}
+.rent-hero .eyebrow.light{color:var(--brand-green)}
+.rent-hero h1{color:var(--brand-teal)}
+.rent-hero h1 em{color:var(--brand-green)}
+.hero .eyebrow.light{color:var(--brand-green);text-shadow:0 1px 8px rgba(94,153,24,.8)}
