@@ -220,7 +220,8 @@ function mapSalesLead(lead) {
     stage: lead.salesStage || "New",
     agent: lead.agent || "Unassigned",
     nextStep: lead.nextStep || "Review enquiry",
-    followUp: lead.followUp || lead.createdAt
+    followUp: lead.followUp || lead.createdAt,
+    createdAt: lead.createdAt || null
   };
 }
 

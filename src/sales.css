@@ -1,4 +1,9 @@
 .sales-shell .admin-brand span{color:#c7ad7c}
+.sales-heading-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.sales-week-filter{height:35px;padding:0 10px;display:flex;align-items:center;gap:8px;border:1px solid #dbe8e8;border-radius:6px;background:#fff}
+.sales-week-filter span{color:#77827a;font-size:8px;letter-spacing:.1em;font-weight:700}
+.sales-week-filter input{max-width:150px;border:0;outline:0;background:transparent;color:#364139;font:10px "DM Sans",sans-serif}
+.sales-week-filter input::-webkit-calendar-picker-indicator{cursor:pointer}
 .sales-stats .admin-stat-card strong{font-size:25px}
 .sales-pipeline-overview,.sales-followups{margin-bottom:17px;padding:21px}
 .sales-stage-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
@@ -37,6 +42,9 @@
   .sales-stage-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:680px){
+  .sales-heading-actions{width:100%;justify-content:space-between}
+  .sales-week-filter{min-width:0}
+  .sales-week-filter input{max-width:130px}
   .sales-stage-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sales-leads-heading{align-items:flex-start;flex-direction:column;padding:17px 15px 13px}
   .sales-leads-heading .admin-property-tools{width:100%}

@@ -22,6 +22,30 @@ function formatFollowUp(value) {
   return sameDay ? "Today" : new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(date);
 }
 
+function getCurrentIsoWeek() {
+  const thursday = new Date();
+  thursday.setHours(0, 0, 0, 0);
+  thursday.setDate(thursday.getDate() + 3 - ((thursday.getDay() + 6) % 7));
+  const year = thursday.getFullYear();
+  const firstThursday = new Date(year, 0, 4);
+  firstThursday.setDate(firstThursday.getDate() + 3 - ((firstThursday.getDay() + 6) % 7));
+  const week = 1 + Math.round((thursday - firstThursday) / 604800000);
+  return `${year}-W${String(week).padStart(2, "0")}`;
+}
+
+function getIsoWeekStart(value) {
+  const match = /^(\d{4})-W(\d{2})$/.exec(value);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const week = Number(match[2]);
+  if (week < 1 || week > 53) return null;
+  const januaryFourth = new Date(year, 0, 4);
+  const mondayOffset = (januaryFourth.getDay() + 6) % 7;
+  const monday = new Date(year, 0, 4 - mondayOffset + (week - 1) * 7);
+  monday.setHours(0, 0, 0, 0);
+  return monday;
+}
+
 function LeadTable({ leads, onStageChange }) {
   if (!leads.length) return <div className="admin-empty">No leads match these filters.</div>;
   return <div className="admin-table-scroll">
@@ -97,6 +121,7 @@ export default function SalesDashboard({ onLogout }) {
   const [leads, setLeads] = useState([]);
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
+  const [selectedWeek, setSelectedWeek] = useState(getCurrentIsoWeek);
   const [showAddLead, setShowAddLead] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
   const [storageMessage, setStorageMessage] = useState("");
@@ -121,20 +146,33 @@ export default function SalesDashboard({ onLogout }) {
     document.title = "Sales Dashboard | Elevate Realty";
   }, []);
 
+  const weeklyLeads = useMemo(() => {
+    const start = getIsoWeekStart(selectedWeek);
+    if (!start) return [];
+    const end = new Date(start);
+    end.setDate(end.getDate() + 7);
+    return leads.filter(lead => {
+      if (!lead.createdAt) return false;
+      const createdAt = new Date(lead.createdAt);
+      return !Number.isNaN(createdAt.getTime()) && createdAt >= start && createdAt < end;
+    });
+  }, [leads, selectedWeek]);
+
   const visibleLeads = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return leads.filter(lead => {
+    const sourceLeads = section === "pipeline" ? weeklyLeads : leads;
+    return sourceLeads.filter(lead => {
       const matchesSearch = !query || [lead.name, lead.email, lead.property, lead.agent].some(value => value.toLowerCase().includes(query));
       const matchesStage = stageFilter === "all" || lead.stage === stageFilter;
       const matchesPipeline = section !== "pipeline" || stageFilter !== "all" || !["Won", "Lost"].includes(lead.stage);
       return matchesSearch && matchesStage && matchesPipeline;
     });
-  }, [leads, search, stageFilter, section]);
+  }, [leads, weeklyLeads, search, stageFilter, section]);
 
-  const activeLeads = leads.filter(lead => !["Won", "Lost"].includes(lead.stage));
+  const activeLeads = weeklyLeads.filter(lead => !["Won", "Lost"].includes(lead.stage));
   const pipelineValue = activeLeads.reduce((total, lead) => total + lead.budget, 0);
-  const viewings = leads.filter(lead => lead.stage === "Viewing").length;
-  const wonDeals = leads.filter(lead => lead.stage === "Won").length;
+  const viewings = weeklyLeads.filter(lead => lead.stage === "Viewing").length;
+  const wonDeals = weeklyLeads.filter(lead => lead.stage === "Won").length;
   const title = navigation.find(item => item.id === section)?.label || "Overview";
 
   async function updateStage(id, stage) {
@@ -190,7 +228,10 @@ export default function SalesDashboard({ onLogout }) {
             <h1>{section === "overview" ? <>Sales overview<span>.</span></> : title}</h1>
             <p className="admin-heading-copy">{section === "overview" ? "Keep your sales pipeline and next steps moving." : section === "leads" ? "Search, review, and update your sales leads." : "Track each opportunity from first contact to close."}</p>
           </div>
-          {section !== "pipeline" && <button className="admin-refresh" type="button" onClick={() => setShowAddLead(true)}><span>＋</span> Add lead</button>}
+          <div className="sales-heading-actions">
+            {(section === "overview" || section === "pipeline") && <label className="sales-week-filter"><span>WEEK</span><input type="week" value={selectedWeek} onChange={event => setSelectedWeek(event.target.value)} aria-label="Select week for sales metrics" /></label>}
+            {section !== "pipeline" && <button className="admin-refresh" type="button" onClick={() => setShowAddLead(true)}><span>＋</span> Add lead</button>}
+          </div>
         </section>
 
         {section === "overview" && <>
@@ -207,7 +248,7 @@ export default function SalesDashboard({ onLogout }) {
               <button className="admin-text-button" type="button" onClick={() => setSection("pipeline")}>View pipeline <span>→</span></button>
             </div>
             <div className="sales-stage-summary">{stages.map((stage, index) => {
-              const count = leads.filter(lead => lead.stage === stage).length;
+              const count = weeklyLeads.filter(lead => lead.stage === stage).length;
               return <button className={`sales-stage-card sales-stage-${stage.toLowerCase()}`} key={stage} type="button" onClick={() => { setStageFilter(stage); setSection("pipeline"); }}>
                 <span className="sales-stage-index">0{index + 1}</span><strong>{stage}</strong><b>{count}</b><small>{count === 1 ? "opportunity" : "opportunities"}</small>
               </button>;
