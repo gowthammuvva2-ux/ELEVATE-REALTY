@@ -295,6 +295,9 @@ body{background:#f5f9f8}
 @media(prefers-reduced-motion:reduce){.video-overlay,.story-video{transition:none}}
 .video-overlay{align-items:center;text-align:center}
 .video-overlay p:not(.eyebrow){width:100%;max-width:460px}
+.package-link span{display:inline-block;transition:transform .22s ease}
+.package-link:hover span,.package-link:focus-visible span{transform:translate(4px,-3px)}
+@media(prefers-reduced-motion:reduce){.package-link span{transition:none}}
 
 .account-nav-link{border:0;padding:0;background:transparent;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
 .header-actions .account-nav-link{color:#51574f}
