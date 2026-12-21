@@ -326,15 +326,54 @@ function HomePage({ onEnquiry, onProperty, savedProperties, onSave }) {
     }, 5000);
     return () => window.clearInterval(timer);
   }, []);
-  function playStoryVideo() {
+  useEffect(() => {
     const video = storyVideoRef.current;
     if (!video) return;
-    video.muted = true;
-    video.play().catch(error => console.error("Could not play the story video:", error));
-  }
-  function pauseStoryVideo() {
-    if (storyVideoRef.current) storyVideoRef.current.pause();
-  }
+    const updatePlayback = () => {
+      const bounds = video.getBoundingClientRect();
+      const visibleHeight = Math.max(0, Math.min(bounds.bottom, window.innerHeight) - Math.max(bounds.top, 0));
+      const isVisible = visibleHeight / bounds.height >= 0.5;
+      if (isVisible && video.paused) {
+        video.muted = true;
+        video.play().catch(error => {
+          if (error.name !== "AbortError") console.error("Could not play the story video:", error);
+        });
+      } else if (!isVisible && !video.paused) {
+        video.pause();
+      }
+    };
+    const observer = new IntersectionObserver(updatePlayback, { threshold: [0, 0.5] });
+    observer.observe(video);
+    window.addEventListener("scroll", updatePlayback, { passive: true });
+    window.addEventListener("resize", updatePlayback);
+    updatePlayback();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", updatePlayback);
+      window.removeEventListener("resize", updatePlayback);
+      video.pause();
+    };
+  }, []);
+  useEffect(() => {
+    if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const targets = document.querySelectorAll("main > section:not(.hero):not(.search-wrap), main > section article, main > section .service-card");
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -32px 0px" });
+    targets.forEach(target => {
+      target.classList.add("scroll-reveal");
+      observer.observe(target);
+    });
+    return () => {
+      observer.disconnect();
+      targets.forEach(target => target.classList.remove("scroll-reveal", "is-visible"));
+    };
+  }, []);
   const rate = (sellRates[valuation.location] || 7500) * typeFactors[valuation.type] * ageFactors[valuation.age];
   const valuationValid = Number(valuation.area) >= 200 && Number(valuation.area) <= 50000;
   const valuationMid = rate * Number(valuation.area || 0);
@@ -431,7 +470,7 @@ function HomePage({ onEnquiry, onProperty, savedProperties, onSave }) {
 
   return <>
     <section className="hero" id="home">
-      <div className="hero-image" style={{ backgroundImage: `linear-gradient(90deg,rgba(19,29,23,.86) 0%,rgba(19,29,23,.57) 42%,rgba(19,29,23,.05) 100%),url("${heroSlides[heroIndex]}")` }}></div><div className="hero-content"><p className="eyebrow light">REAL ESTATE, REIMAGINED</p><h1>Find a place<br />to <em>belong.</em></h1><p className="hero-copy">Thoughtfully verified homes. Clear advice. A better experience from the first search to the keys in your hand.</p><a className="btn btn-light" href="#buy">Explore properties <span>↗</span></a></div>
+      <div className="hero-image" style={{ backgroundImage: `linear-gradient(90deg,rgba(19,29,23,.86) 0%,rgba(19,29,23,.57) 42%,rgba(19,29,23,.05) 100%),url("${heroSlides[heroIndex]}")` }}></div><div className="hero-content"><p className="eyebrow light">REAL ESTATE, REIMAGINED</p><h1>Find a place<br /><em>to belong.</em></h1><p className="hero-copy">Thoughtfully verified homes. Clear advice. A better experience from the first search to the keys in your hand.</p><a className="btn btn-light" href="#buy">Explore properties <span>↗</span></a></div>
       <div className="hero-note"><span className="note-line"></span><span>Curated homes across<br />Hyderabad</span></div>
       <div className="hero-controls" aria-label="Hero photo controls">
         {heroSlides.map((_, index) => <button key={index} type="button" className={index === heroIndex ? "active" : ""} aria-label={`Show photo ${index + 1}`} onClick={() => setHeroIndex(index)} />)}
@@ -456,7 +495,7 @@ function HomePage({ onEnquiry, onProperty, savedProperties, onSave }) {
       <p className={`filter-message${listingNotice ? " error" : ""}`} aria-live="polite">{filterMessage || listingNotice}</p>
     </section>
 
-    <section className="video-banner" onMouseEnter={playStoryVideo} onMouseLeave={pauseStoryVideo}><div className="video-overlay"><p className="eyebrow light">SEE IT BEFORE YOU VISIT</p><h2>Every home has a story.<br /><em>See the real one.</em></h2><p>Explore agent-led video walkthroughs and get a feel for the space before booking a visit.</p></div><video className="story-video" id="story-video" ref={storyVideoRef} loop muted preload="metadata" playsInline><source src="/final-video.mp4?v=compressed" type="video/mp4" />Your browser does not support embedded videos.</video></section>
+    <section className="video-banner"><div className="video-overlay"><p className="eyebrow light">SEE IT BEFORE YOU VISIT</p><h2>Every home has a story.<br /><em>See the real one.</em></h2><p>Explore agent-led video walkthroughs and get a feel for the space before booking a visit.</p></div><video className="story-video" id="story-video" ref={storyVideoRef} loop muted preload="metadata" playsInline><source src="/final-video.mp4?v=compressed" type="video/mp4" />Your browser does not support embedded videos.</video></section>
 
     <section className="section sell-section" id="sell">
       <div className="section-heading"><div><p className="eyebrow">SELL WITH ELEVATE</p><h2>Sell your property,<br /><em>without the stress.</em></h2></div><p className="section-side-copy">Get an indicative valuation in seconds, then list with our team. We verify, photograph and present your home to serious buyers.</p></div>
