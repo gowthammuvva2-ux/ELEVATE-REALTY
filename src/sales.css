@@ -22,6 +22,9 @@
 .sales-lead-cell strong,.sales-lead-cell small{display:block}
 .sales-lead-cell strong{color:#354139;font-size:9px;font-weight:600}
 .sales-lead-cell small{margin-top:3px;color:#8a8e86;font-size:8px}
+.sales-lead-phone{display:block;margin-top:3px;color:var(--brand-teal);font-size:8px;white-space:nowrap}
+.sales-lead-phone:hover{text-decoration:underline}
+.sales-lead-phone-missing{color:#a1a69f!important}
 .sales-followup-date,.sales-next-step{display:block}
 .sales-followup-date{color:#4d594f;font-size:9px}
 .sales-next-step{margin-top:3px;color:#888e85;font-size:8px;white-space:nowrap}

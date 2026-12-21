@@ -210,6 +210,7 @@ function mapSalesLead(lead) {
     id: lead._id.toString(),
     name: lead.name,
     email: lead.email,
+    phone: lead.phone || null,
     property: lead.property || lead.interest || "General enquiry",
     budget: Number(lead.budget) || 0,
     stage: lead.salesStage || "New",
@@ -483,6 +484,18 @@ app.post("/api/dashboard/sales/leads", requireDashboardAccess("sales"), async (r
     res.status(400).json({ error: "Enter a valid email address." });
     return;
   }
+  const phoneInput = req.body?.phone;
+  if (phoneInput !== undefined && phoneInput !== null && typeof phoneInput !== "string") {
+    res.status(400).json({ error: "Phone number must be text." });
+    return;
+  }
+  const phoneResult = readText(typeof phoneInput === "string" ? phoneInput : "", "Phone number", { max: 30 });
+  if (respondWithValidationError(res, phoneResult)) return;
+  const phone = phoneResult.value || null;
+  if (phone && !/^[0-9 +()-]{8,30}$/.test(phone)) {
+    res.status(400).json({ error: "Enter a valid phone number." });
+    return;
+  }
   const propertyResult = readText(req.body?.property, "Property", { required: true, max: 120 });
   if (respondWithValidationError(res, propertyResult)) return;
   const agentResult = readText(req.body?.agent, "Agent", { required: true, max: 120 });
@@ -504,7 +517,7 @@ app.post("/api/dashboard/sales/leads", requireDashboardAccess("sales"), async (r
   const inserted = await db.collection("enquiries").insertOne({
     name: nameResult.value,
     email: normalizeEmail(emailResult.value),
-    phone: null,
+    phone,
     interest: "Sales lead",
     property: propertyResult.value,
     budget,
