@@ -281,7 +281,7 @@ function HomePage({ onEnquiry, onProperty, savedProperties, onSave }) {
   const [listings, setListings] = useState([]);
   const [sellStatus, setSellStatus] = useState("");
   const [isSubmittingListing, setIsSubmittingListing] = useState(false);
-  const [photoHint, setPhotoHint] = useState("Up to 8 images. Demo only: files are not uploaded.");
+  const [photoHint, setPhotoHint] = useState("Up to 8 images.");
   const [photoError, setPhotoError] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
   const sellFormRef = useRef(null);
@@ -371,7 +371,7 @@ function HomePage({ onEnquiry, onProperty, savedProperties, onSave }) {
       setPhotoHint("Please choose 8 images or fewer.");
       setPhotoError(true);
     } else {
-      setPhotoHint(files.length ? `${files.length} photo(s) selected (demo only, not uploaded).` : "Up to 8 images. Demo only: files are not uploaded.");
+      setPhotoHint(files.length ? `${files.length} photo(s) selected.` : "Up to 8 images.");
       setPhotoError(false);
     }
   }
@@ -405,7 +405,7 @@ function HomePage({ onEnquiry, onProperty, savedProperties, onSave }) {
       setListings(previous => [{ ref, name: data.get("name"), location: locationValue, type: typeValue, area, price }, ...previous]);
       setSellStatus(`Thank you! Your listing (${ref}) is ready for review.`);
       form.reset();
-      setPhotoHint("Up to 8 images. Demo only: files are not uploaded.");
+      setPhotoHint("Up to 8 images.");
       setPhotoError(false);
       setTimeout(() => document.getElementById("myListings")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 0);
     } catch (error) {
