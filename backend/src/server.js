@@ -225,6 +225,11 @@ function mapSalesLead(lead) {
   };
 }
 
+function omitContactDetails(record) {
+  const { email, phone, ...sharedRecord } = record;
+  return sharedRecord;
+}
+
 function mapOrganizationMember(member) {
   return {
     id: member._id.toString(),
@@ -575,9 +580,9 @@ app.get("/api/dashboard/organization/shared-data", requireDashboardAccess("organ
   res.json({
     workspace: {
       properties: properties.map(mapAdminProperty),
-      enquiries: enquiries.map(mapAdminEnquiry),
-      owners: owners.map(mapOwnerListing),
-      salesLeads: enquiries.map(mapSalesLead)
+      enquiries: enquiries.map(enquiry => omitContactDetails(mapAdminEnquiry(enquiry))),
+      owners: owners.map(owner => omitContactDetails(mapOwnerListing(owner))),
+      salesLeads: enquiries.map(enquiry => omitContactDetails(mapSalesLead(enquiry)))
     }
   });
 });

@@ -73,21 +73,9 @@ function formatSharedDate(value) {
   return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(date);
 }
 
-function SharedContact({ record }) {
-  return <div className="org-shared-contact">
-    <strong>{record.name}</strong>
-    {record.email && <a href={`mailto:${record.email}`}>{record.email}</a>}
-  </div>;
-}
-
-function SharedPhone({ phone }) {
-  return phone ? <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{phone}</a> : "—";
-}
-
 const sharedDataColumns = {
   salesLeads: [
-    { label: "Contact", render: record => <SharedContact record={record} /> },
-    { label: "Phone", render: record => <SharedPhone phone={record.phone} /> },
+    { label: "Name", render: record => record.name },
     { label: "Property", render: record => record.property },
     { label: "Budget", render: record => formatSharedBudget(record.budget) },
     { label: "Stage", render: record => record.stage },
@@ -102,8 +90,7 @@ const sharedDataColumns = {
     { label: "Status", render: record => record.status }
   ],
   enquiries: [
-    { label: "Contact", render: record => <SharedContact record={record} /> },
-    { label: "Phone", render: record => <SharedPhone phone={record.phone} /> },
+    { label: "Name", render: record => record.name },
     { label: "Interest", render: record => record.interest },
     { label: "Property", render: record => record.property },
     { label: "Message", render: record => <span className="org-shared-message" title={record.message}>{record.message}</span> },
@@ -111,8 +98,7 @@ const sharedDataColumns = {
     { label: "Status", render: record => record.status }
   ],
   owners: [
-    { label: "Owner", render: record => <SharedContact record={record} /> },
-    { label: "Phone", render: record => <SharedPhone phone={record.phone} /> },
+    { label: "Owner", render: record => record.name },
     { label: "Property", render: record => record.property },
     { label: "Location", render: record => record.location },
     { label: "Expected price", render: record => record.expectedPrice },
