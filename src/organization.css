@@ -78,7 +78,7 @@
 .org-shared-tabs button.active{border-color:var(--brand-teal);background:var(--brand-teal);color:#fff}
 .org-shared-tabs button:hover:not(.active){border-color:var(--brand-green);color:var(--brand-green)}
 .org-shared-table{min-width:880px}
-.org-shared-table th:first-child,.org-shared-table td:first-child{padding-left:21px}
+.org-shared-table th:first-child,.org-shared-table td:first-child{padding-left:32px}
 .org-shared-table th:last-child,.org-shared-table td:last-child{padding-right:21px}
 .org-shared-message{display:block;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .org-shared-panel,.org-shared-tabs button{transition:border-color .18s ease,background .18s ease,color .18s ease}
