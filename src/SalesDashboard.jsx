@@ -26,10 +26,11 @@ function LeadTable({ leads, onStageChange }) {
   if (!leads.length) return <div className="admin-empty">No leads match these filters.</div>;
   return <div className="admin-table-scroll">
     <table className="admin-table sales-lead-table">
-      <thead><tr><th>Lead / contact</th><th>Property</th><th>Budget</th><th>Stage</th><th>Assigned to</th><th>Follow-up</th></tr></thead>
+      <thead><tr><th>Lead / contact</th><th>Phone number</th><th>Property</th><th>Budget</th><th>Stage</th><th>Assigned to</th><th>Follow-up</th></tr></thead>
       <tbody>{leads.map(lead => (
         <tr key={lead.id}>
-          <td><div className="sales-lead-cell"><span className="sales-avatar">{lead.name.split(" ").slice(-1)[0].slice(-2)}</span><span><strong>{lead.name}</strong><small>{lead.email}</small>{lead.phone ? <a className="sales-lead-phone" href={`tel:${lead.phone.replace(/[^\d+]/g, "")}`}>{lead.phone}</a> : <small className="sales-lead-phone-missing">Phone not provided</small>}</span></div></td>
+          <td><div className="sales-lead-cell"><span className="sales-avatar">{lead.name.split(" ").slice(-1)[0].slice(-2)}</span><span><strong>{lead.name}</strong><small>{lead.email}</small></span></div></td>
+          <td>{lead.phone ? <a className="sales-lead-phone" href={`tel:${lead.phone.replace(/[^\d+]/g, "")}`}>{lead.phone}</a> : <span className="sales-lead-phone-missing">Not provided</span>}</td>
           <td>{lead.property}</td><td className="admin-price">{formatBudget(lead.budget)}</td>
           <td><select className={`sales-stage-select stage-${lead.stage.toLowerCase()}`} aria-label={`Stage for ${lead.name}`} value={lead.stage} onChange={event => onStageChange(lead.id, event.target.value)}>
             {stages.map(stage => <option key={stage}>{stage}</option>)}

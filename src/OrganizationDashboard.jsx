@@ -6,8 +6,16 @@ import "./organization.css";
 const roleOptions = ["Owner", "Admin", "Agent", "Viewer"];
 const navigation = [
   { id: "overview", label: "Overview", icon: "⌂" },
+  { id: "shared-data", label: "Shared data", icon: "▤" },
   { id: "members", label: "Team members", icon: "♧" },
   { id: "roles", label: "Roles & access", icon: "◇" }
+];
+
+const sharedDataViews = [
+  { id: "salesLeads", label: "Sales leads" },
+  { id: "properties", label: "Properties" },
+  { id: "enquiries", label: "Enquiries" },
+  { id: "owners", label: "Owner submissions" }
 ];
 
 const roleDescriptions = {
@@ -52,6 +60,88 @@ function MemberTable({ members, onRoleChange, onStatusChange }) {
       ))}</tbody>
     </table>
   </div>;
+}
+
+function formatSharedBudget(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0) return "Not provided";
+  return amount >= 1 ? `₹${amount.toFixed(2)} Cr` : `₹${Math.round(amount * 100)} L`;
+}
+
+function formatSharedDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(date);
+}
+
+function SharedContact({ record }) {
+  return <div className="org-shared-contact">
+    <strong>{record.name}</strong>
+    {record.email && <a href={`mailto:${record.email}`}>{record.email}</a>}
+  </div>;
+}
+
+function SharedPhone({ phone }) {
+  return phone ? <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{phone}</a> : "—";
+}
+
+const sharedDataColumns = {
+  salesLeads: [
+    { label: "Contact", render: record => <SharedContact record={record} /> },
+    { label: "Phone", render: record => <SharedPhone phone={record.phone} /> },
+    { label: "Property", render: record => record.property },
+    { label: "Budget", render: record => formatSharedBudget(record.budget) },
+    { label: "Stage", render: record => record.stage },
+    { label: "Assigned to", render: record => record.agent },
+    { label: "Follow-up", render: record => formatSharedDate(record.followUp) }
+  ],
+  properties: [
+    { label: "Property", render: record => <><strong>{record.title}</strong><small>{record.location} · {record.bedrooms}</small></> },
+    { label: "Type", render: record => record.type },
+    { label: "Listing", render: record => record.mode },
+    { label: "Price", render: record => record.priceLabel },
+    { label: "Status", render: record => record.status }
+  ],
+  enquiries: [
+    { label: "Contact", render: record => <SharedContact record={record} /> },
+    { label: "Phone", render: record => <SharedPhone phone={record.phone} /> },
+    { label: "Interest", render: record => record.interest },
+    { label: "Property", render: record => record.property },
+    { label: "Message", render: record => <span className="org-shared-message" title={record.message}>{record.message}</span> },
+    { label: "Received", render: record => formatSharedDate(record.receivedAt) },
+    { label: "Status", render: record => record.status }
+  ],
+  owners: [
+    { label: "Owner", render: record => <SharedContact record={record} /> },
+    { label: "Phone", render: record => <SharedPhone phone={record.phone} /> },
+    { label: "Property", render: record => record.property },
+    { label: "Location", render: record => record.location },
+    { label: "Expected price", render: record => record.expectedPrice },
+    { label: "Submitted", render: record => formatSharedDate(record.submittedAt) },
+    { label: "Status", render: record => record.status }
+  ]
+};
+
+function SharedDataPanel({ workspace }) {
+  const [view, setView] = useState("salesLeads");
+  const selectedView = sharedDataViews.find(item => item.id === view) || sharedDataViews[0];
+  const rows = workspace[view] || [];
+  const columns = sharedDataColumns[view];
+
+  return <section className="admin-panel org-shared-panel">
+    <div className="admin-panel-heading org-shared-heading">
+      <div><p className="admin-eyebrow">SHARED WORKSPACE · READ ONLY</p><h2>{selectedView.label} <span>{rows.length}</span></h2></div>
+      <div className="org-shared-tabs" role="group" aria-label="Shared data categories">
+        {sharedDataViews.map(item => <button key={item.id} className={view === item.id ? "active" : ""} type="button" aria-pressed={view === item.id} onClick={() => setView(item.id)}>{item.label}</button>)}
+      </div>
+    </div>
+    {rows.length ? <div className="admin-table-scroll">
+      <table className="admin-table org-shared-table">
+        <thead><tr>{columns.map(column => <th key={column.label}>{column.label}</th>)}</tr></thead>
+        <tbody>{rows.map(record => <tr key={record.id}>{columns.map(column => <td key={column.label}>{column.render(record)}</td>)}</tr>)}</tbody>
+      </table>
+    </div> : <div className="admin-empty">No {selectedView.label.toLowerCase()} to show.</div>}
+    <p className="admin-table-footnote">These Sales and Admin records are shared for viewing only.</p>
+  </section>;
 }
 
 function InviteDialog({ onClose, onInvite, teams }) {
@@ -101,12 +191,15 @@ function InviteDialog({ onClose, onInvite, teams }) {
 export default function OrganizationDashboard({ onLogout }) {
   const [section, setSection] = useState("overview");
   const [members, setMembers] = useState([]);
+  const [sharedWorkspace, setSharedWorkspace] = useState({ salesLeads: [], properties: [], enquiries: [], owners: [] });
   const [query, setQuery] = useState("");
   const [teamFilter, setTeamFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [showInvite, setShowInvite] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
   const [storageMessage, setStorageMessage] = useState("");
+  const [sharedDataReady, setSharedDataReady] = useState(false);
+  const [sharedDataMessage, setSharedDataMessage] = useState("");
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -120,6 +213,25 @@ export default function OrganizationDashboard({ onLogout }) {
       })
       .finally(() => {
         if (active) setStorageReady(true);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/dashboard/organization/shared-data")
+      .then(result => {
+        const workspace = result.workspace;
+        if (!workspace || !["salesLeads", "properties", "enquiries", "owners"].every(key => Array.isArray(workspace[key]))) {
+          throw new Error("The API returned an invalid shared workspace.");
+        }
+        if (active) setSharedWorkspace(workspace);
+      })
+      .catch(error => {
+        if (active) setSharedDataMessage(`Unable to load shared Sales and Admin data: ${error.message}`);
+      })
+      .finally(() => {
+        if (active) setSharedDataReady(true);
       });
     return () => { active = false; };
   }, []);
@@ -183,7 +295,7 @@ export default function OrganizationDashboard({ onLogout }) {
       </nav>
       <div className="admin-sidebar-bottom">
         <div className="admin-profile-mark">E</div>
-        <div><strong>Elevate Realty</strong><span>Shared directory</span></div>
+        <div><strong>Elevate Realty</strong><span>Shared workspace</span></div>
       </div>
     </aside>
 
@@ -196,18 +308,20 @@ export default function OrganizationDashboard({ onLogout }) {
       </header>
 
       <div className="admin-content">
-        <div className="admin-demo-banner"><span>CONNECTED WORKSPACE</span> Team directory records are shared through MongoDB.</div>
+        <div className="admin-demo-banner"><span>CONNECTED WORKSPACE</span> Sales and Admin records are available here in read-only mode.</div>
         {!storageReady && !storageMessage && <div className="admin-alert" role="status"><span>…</span><p>Loading team data from MongoDB.</p></div>}
         {storageMessage && <div className="admin-alert" role="alert"><span>!</span><p>{storageMessage}</p></div>}
+        {section === "shared-data" && !sharedDataReady && !sharedDataMessage && <div className="admin-alert" role="status"><span>…</span><p>Loading shared Sales and Admin data.</p></div>}
+        {section === "shared-data" && sharedDataMessage && <div className="admin-alert" role="alert"><span>!</span><p>{sharedDataMessage}</p></div>}
         {notice && <div className="admin-toast" role="status">{notice}</div>}
 
         <section className="admin-page-heading">
           <div>
             <p className="admin-eyebrow">ELEVATE REALTY · HYDERABAD</p>
             <h1>{section === "overview" ? <>Your organization<span>.</span></> : title}</h1>
-            <p className="admin-heading-copy">{section === "overview" ? "People, teams, and access in one clear view." : section === "members" ? "Manage the people in your organization." : "Understand what each team role can access."}</p>
+            <p className="admin-heading-copy">{section === "overview" ? "People, teams, and access in one clear view." : section === "members" ? "Manage the people in your organization." : section === "shared-data" ? "View Sales and Admin records in one shared workspace." : "Understand what each team role can access."}</p>
           </div>
-          {section !== "roles" && <button className="admin-refresh" type="button" onClick={() => setShowInvite(true)}><span>＋</span> Invite member</button>}
+          {(section === "overview" || section === "members") && <button className="admin-refresh" type="button" onClick={() => setShowInvite(true)}><span>＋</span> Invite member</button>}
         </section>
 
         {section === "overview" && <>
@@ -234,6 +348,8 @@ export default function OrganizationDashboard({ onLogout }) {
           <div className="org-role-summary"><div><p className="admin-eyebrow">ACCESS MODEL</p><strong>Four simple roles</strong><span>Owner · Admin · Agent · Viewer</span></div><button className="admin-text-button" type="button" onClick={() => setSection("roles")}>Review roles <span>→</span></button></div>
           <p className="admin-disclaimer">Invites are directory records only. Dashboard access is granted separately by the workspace owner.</p>
         </>}
+
+        {section === "shared-data" && sharedDataReady && !sharedDataMessage && <SharedDataPanel workspace={sharedWorkspace} />}
 
         {section === "members" && <section className="admin-panel org-members-panel">
           <div className="admin-panel-heading org-members-heading">

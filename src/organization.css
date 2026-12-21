@@ -70,3 +70,22 @@
 .org-role-card:nth-child(3){border-top-color:#72aeb5}
 .org-role-card:nth-child(4){border-top-color:#9fc4ca}
 .org-role-note{border-radius:9px}
+.org-shared-panel{padding:0}
+.org-shared-heading{align-items:flex-start;gap:15px;flex-wrap:wrap;padding:21px}
+.org-shared-heading h2 span{margin-left:7px;color:#959a92;font:400 13px "DM Sans",sans-serif}
+.org-shared-tabs{display:flex;flex-wrap:wrap;gap:7px}
+.org-shared-tabs button{padding:7px 10px;border:1px solid #dbe8e8;border-radius:6px;background:#fff;color:#52747a;font:600 9px "DM Sans",sans-serif;cursor:pointer}
+.org-shared-tabs button.active{border-color:var(--brand-teal);background:var(--brand-teal);color:#fff}
+.org-shared-tabs button:hover:not(.active){border-color:var(--brand-green);color:var(--brand-green)}
+.org-shared-table{min-width:880px}
+.org-shared-table td a{color:var(--brand-teal)}
+.org-shared-table td a:hover{text-decoration:underline}
+.org-shared-contact{display:flex;flex-direction:column;gap:4px}
+.org-shared-contact strong{color:#354139;font-size:10px;font-weight:600}
+.org-shared-contact a{font-size:9px}
+.org-shared-message{display:block;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.org-shared-panel,.org-shared-tabs button{transition:border-color .18s ease,background .18s ease,color .18s ease}
+@media(max-width:680px){
+  .org-shared-heading{padding:17px 15px 13px}
+  .org-shared-tabs{width:100%}
+}

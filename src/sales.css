@@ -14,17 +14,17 @@
 .sales-leads-panel{padding:0}
 .sales-leads-heading{padding:21px 21px 0}
 .sales-leads-heading h2 span{margin-left:7px;color:#959a92;font:400 13px "DM Sans",sans-serif}
-.sales-leads-panel .admin-table{min-width:860px}
+.sales-leads-panel .admin-table{min-width:980px}
 .sales-leads-panel .admin-table th:first-child,.sales-leads-panel .admin-table td:first-child{padding-left:21px}
 .sales-leads-panel .admin-table th:last-child,.sales-leads-panel .admin-table td:last-child{padding-right:21px}
 .sales-lead-cell{display:flex;align-items:center;gap:9px}
 .sales-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;background:#f1eee4;color:#826b40;font-size:8px;font-weight:700}
 .sales-lead-cell strong,.sales-lead-cell small{display:block}
 .sales-lead-cell strong{color:#354139;font-size:9px;font-weight:600}
-.sales-lead-cell small{margin-top:3px;color:#8a8e86;font-size:8px}
-.sales-lead-phone{display:block;margin-top:3px;color:var(--brand-teal);font-size:8px;white-space:nowrap}
+.sales-lead-cell small{margin-top:3px;color:#8a8e86;font-size:10px}
+.sales-lead-phone{display:inline-block;color:var(--brand-teal);font-size:12px;white-space:nowrap}
 .sales-lead-phone:hover{text-decoration:underline}
-.sales-lead-phone-missing{color:#a1a69f!important}
+.sales-lead-phone-missing{color:#a1a69f!important;font-size:11px}
 .sales-followup-date,.sales-next-step{display:block}
 .sales-followup-date{color:#4d594f;font-size:9px}
 .sales-next-step{margin-top:3px;color:#888e85;font-size:8px;white-space:nowrap}

@@ -183,6 +183,8 @@ function mapAdminEnquiry(enquiry) {
   return {
     id: enquiry._id.toString(),
     name: enquiry.name,
+    email: enquiry.email,
+    phone: enquiry.phone || null,
     interest: enquiry.interest,
     property: enquiry.property || enquiry.interest || "General enquiry",
     message: enquiry.message || "—",
@@ -197,6 +199,8 @@ function mapOwnerListing(owner) {
   return {
     id: owner._id.toString(),
     name: owner.name,
+    email: owner.email,
+    phone: owner.phone || null,
     property: `${owner.areaSqFt ? `${owner.areaSqFt} sq ft ` : ""}${owner.propertyType || "Property"}`,
     location: owner.location,
     expectedPrice: formatPrice(owner.expectedPrice),
@@ -558,6 +562,23 @@ app.get("/api/dashboard/organization/members", requireDashboardAccess("organizat
     .limit(500)
     .toArray();
   res.json({ members: members.map(mapOrganizationMember) });
+});
+
+app.get("/api/dashboard/organization/shared-data", requireDashboardAccess("organization"), async (req, res) => {
+  const db = await connectToDatabase();
+  const [properties, enquiries, owners] = await Promise.all([
+    db.collection("properties").find().sort({ createdAt: -1 }).limit(500).toArray(),
+    db.collection("enquiries").find().sort({ createdAt: -1 }).limit(500).toArray(),
+    db.collection("owner_listings").find().sort({ createdAt: -1 }).limit(500).toArray()
+  ]);
+  res.json({
+    workspace: {
+      properties: properties.map(mapAdminProperty),
+      enquiries: enquiries.map(mapAdminEnquiry),
+      owners: owners.map(mapOwnerListing),
+      salesLeads: enquiries.map(mapSalesLead)
+    }
+  });
 });
 
 app.post("/api/dashboard/organization/members", requireDashboardAccess("organization"), async (req, res) => {
