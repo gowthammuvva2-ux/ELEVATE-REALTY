@@ -85,6 +85,7 @@ function Header({ page, user, onOpenAuth, onLogout }) {
 function PropertyCard({ property, onDetails, saved, onSave }) {
   const initialPhotoIndex = propertySlides.indexOf(property.image);
   const [photoIndex, setPhotoIndex] = useState(initialPhotoIndex >= 0 ? initialPhotoIndex : 0);
+  const [showPhotoArrows, setShowPhotoArrows] = useState(false);
   const photoTimer = useRef(null);
 
   useEffect(() => {
@@ -95,7 +96,7 @@ function PropertyCard({ property, onDetails, saved, onSave }) {
   useEffect(() => () => window.clearInterval(photoTimer.current), []);
 
   function startPhotoSlides() {
-    window.clearInterval(photoTimer.current);
+    if (photoTimer.current) return;
     photoTimer.current = window.setInterval(() => {
       setPhotoIndex(previous => (previous + 1) % propertySlides.length);
     }, 1800);
@@ -106,10 +107,17 @@ function PropertyCard({ property, onDetails, saved, onSave }) {
     photoTimer.current = null;
   }
 
+  function changePhoto(direction) {
+    stopPhotoSlides();
+    setPhotoIndex(previous => (previous + direction + propertySlides.length) % propertySlides.length);
+  }
+
   return <article className="property-card">
-    <div className={`property-photo ${propertySlides[photoIndex]}`} onMouseEnter={startPhotoSlides} onMouseLeave={stopPhotoSlides}>
+    <div className={`property-photo ${propertySlides[photoIndex]}${showPhotoArrows ? " photo-controls-visible" : ""}`} onMouseEnter={startPhotoSlides} onMouseLeave={stopPhotoSlides} onClick={() => setShowPhotoArrows(true)}>
       <span className="verified">✓ VERIFIED</span>
       <button className={`save-btn${saved ? " saved" : ""}`} type="button" aria-label={saved ? "Remove saved property" : "Save property"} onClick={() => onSave(property.id)}>{saved ? "♥" : "♡"}</button>
+      <button className="photo-arrow photo-arrow-prev" type="button" aria-label={`Previous photo of ${property.title}`} onClick={() => changePhoto(-1)}>‹</button>
+      <button className="photo-arrow photo-arrow-next" type="button" aria-label={`Next photo of ${property.title}`} onClick={() => changePhoto(1)}>›</button>
     </div>
     <div className="property-info">
       <div className="property-meta"><span>{property.location.toUpperCase()} · {property.type.toUpperCase()}</span><span>{property.bedrooms}</span></div>
