@@ -293,6 +293,8 @@ body{background:#f5f9f8}
   .story-video{height:auto;min-height:0;aspect-ratio:16/9;max-height:none}
 }
 @media(prefers-reduced-motion:reduce){.video-overlay,.story-video{transition:none}}
+.video-overlay{align-items:center;text-align:center}
+.video-overlay p:not(.eyebrow){width:100%;max-width:460px}
 
 .account-nav-link{border:0;padding:0;background:transparent;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
 .header-actions .account-nav-link{color:#51574f}
