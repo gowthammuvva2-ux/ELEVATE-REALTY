@@ -343,3 +343,6 @@ body{background:#f5f9f8}
 .property-photo .photo-arrow:hover,.property-photo .photo-arrow:focus-visible{background:var(--brand-green);color:#fff}
 .photo-arrow-prev{left:0}
 .photo-arrow-next{right:0}
+.package:hover,.package:focus-within,.package:active{animation:package-card-bob .55s ease-in-out infinite alternate}
+@keyframes package-card-bob{to{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.package:hover,.package:focus-within,.package:active{animation:none}}
