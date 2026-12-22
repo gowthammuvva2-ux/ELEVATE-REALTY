@@ -503,7 +503,7 @@ function HomePage({ onEnquiry, onProperty, savedProperties, onSave }) {
       <p className={`filter-message${listingNotice ? " error" : ""}`} aria-live="polite">{filterMessage || listingNotice}</p>
     </section>
 
-    <section className="video-banner"><div className="video-overlay"><p className="eyebrow light">SEE IT BEFORE YOU VISIT</p><h2>Every home has a story.<br /><em>See the real one.</em></h2><p>Explore agent-led video walkthroughs and get a feel for the space before booking a visit.</p></div><video className="story-video" id="story-video" ref={storyVideoRef} loop muted preload="metadata" playsInline><source src="/final-video.mp4?v=compressed" type="video/mp4" />Your browser does not support embedded videos.</video></section>
+    <section className="video-banner"><div className="video-overlay"><p className="eyebrow light">SEE IT BEFORE YOU VISIT</p><h2>Every home has a story.<br /><em>See the real one.</em></h2><p>Explore agent-led video walkthroughs and get a feel for the space before booking a visit.</p></div><video className="story-video" id="story-video" ref={storyVideoRef} loop muted preload="metadata" playsInline><source src="/final-video.mp4?v=story-20261222" type="video/mp4" />Your browser does not support embedded videos.</video></section>
 
     <section className="section sell-section" id="sell">
       <div className="section-heading"><div><p className="eyebrow">SELL WITH ELEVATE</p><h2>Sell your property,<br /><em>without the stress.</em></h2></div><p className="section-side-copy">Get an indicative valuation in seconds, then list with our team. We verify, photograph and present your home to serious buyers.</p></div>
