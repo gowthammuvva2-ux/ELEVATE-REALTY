@@ -365,3 +365,7 @@ body{background:#f5f9f8}
 .dialog-photo-image{position:absolute;inset:0;background-position:center;background-size:cover}
 .dialog-price{margin:0 0 10px;color:var(--brand-teal);font:500 20px "Playfair Display",serif}
 .dialog-price small{color:#777;font:400 11px "DM Sans",sans-serif}
+.hero-content .btn-light,.investment-content .btn-light,.nri-content .btn-light{padding:11px 16px;gap:14px;font-size:12px}
+.hero-content .btn-light span,.investment-content .btn-light span,.nri-content .btn-light span{font-size:14px}
+.header-actions .btn-small .phone-icon{display:inline-flex;align-items:center}
+.header-actions .btn-small .phone-icon svg{display:block;width:15px;height:15px;fill:currentColor}

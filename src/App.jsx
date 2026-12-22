@@ -76,7 +76,7 @@ function Header({ page, user, onOpenAuth, onLogout }) {
           <button className="account-nav-link" type="button" onClick={() => onOpenAuth("login")}>Log in</button>
           <button className="account-nav-link" type="button" onClick={() => onOpenAuth("register")}>Register</button>
         </>}
-        <a className="btn btn-dark btn-small" href={`${homeLink}#contact`}>Talk to an advisor <span>↗</span></a>
+        <a className="btn btn-dark btn-small" href={`${homeLink}#contact`}>Talk to an advisor <span className="phone-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.56 3.58.56.55 0 1 .45 1 1V20c0 .55-.45 1-1 1C10.61 21 3 13.39 3 4c0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.19 2.46.56 3.59a1 1 0 01-.25 1.01l-2.19 2.19z" /></svg></span></a>
       </div>
     </header>
   </>;
