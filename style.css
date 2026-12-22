@@ -357,3 +357,4 @@ body{background:#f5f9f8}
 .investment-content h2 em{color:var(--brand-green)}
 .forecast-input span{color:var(--brand-green)}
 .forecast-result strong{color:var(--brand-teal)}
+.contact-form .btn{padding:12px 17px;gap:14px;font-size:12px;border-radius:999px}
