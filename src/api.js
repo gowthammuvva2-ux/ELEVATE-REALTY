@@ -1,4 +1,6 @@
-const configuredApiUrl = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/+$/, "");
+const isVercelDeployment = typeof window !== "undefined" && window.location.hostname.endsWith(".vercel.app");
+const defaultApiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+const configuredApiUrl = (isVercelDeployment ? "/api" : defaultApiUrl).replace(/\/+$/, "");
 const apiBaseUrl = configuredApiUrl.endsWith("/api") ? configuredApiUrl : `${configuredApiUrl}/api`;
 
 export async function apiRequest(path, options = {}) {
