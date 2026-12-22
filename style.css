@@ -350,3 +350,10 @@ body{background:#f5f9f8}
 .rent-hero h1{color:var(--brand-teal)}
 .rent-hero h1 em{color:var(--brand-green)}
 .hero .eyebrow.light{color:var(--brand-green);text-shadow:0 1px 8px rgba(94,153,24,.8)}
+@media(max-width:480px){.hero-content{padding-top:92px}.hero h1{font-size:clamp(38px,11vw,46px)}}
+.valuation-card>.eyebrow.light{color:var(--brand-green)}
+.valuation-result strong{color:var(--brand-teal)}
+.investment-content .eyebrow.light{color:var(--brand-green)}
+.investment-content h2 em{color:var(--brand-green)}
+.forecast-input span{color:var(--brand-green)}
+.forecast-result strong{color:var(--brand-teal)}
