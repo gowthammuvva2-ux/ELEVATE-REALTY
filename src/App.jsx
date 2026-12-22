@@ -113,15 +113,15 @@ function PropertyCard({ property, onDetails, saved, onSave }) {
   }
 
   return <article className="property-card">
-    <div className={`property-photo ${propertySlides[photoIndex]}${showPhotoArrows ? " photo-controls-visible" : ""}`} onMouseEnter={startPhotoSlides} onMouseLeave={stopPhotoSlides} onClick={() => setShowPhotoArrows(true)}>
+    <div className={`property-photo ${propertySlides[photoIndex]}${showPhotoArrows ? " photo-controls-visible" : ""}`} onMouseEnter={startPhotoSlides} onMouseLeave={stopPhotoSlides} onClick={() => { setShowPhotoArrows(true); onDetails(property); }}>
       <span className="verified">✓ VERIFIED</span>
-      <button className={`save-btn${saved ? " saved" : ""}`} type="button" aria-label={saved ? "Remove saved property" : "Save property"} onClick={() => onSave(property.id)}>{saved ? "♥" : "♡"}</button>
-      <button className="photo-arrow photo-arrow-prev" type="button" aria-label={`Previous photo of ${property.title}`} onClick={() => changePhoto(-1)}>‹</button>
-      <button className="photo-arrow photo-arrow-next" type="button" aria-label={`Next photo of ${property.title}`} onClick={() => changePhoto(1)}>›</button>
+      <button className={`save-btn${saved ? " saved" : ""}`} type="button" aria-label={saved ? "Remove saved property" : "Save property"} onClick={event => { event.stopPropagation(); onSave(property.id); }}>{saved ? "♥" : "♡"}</button>
+      <button className="photo-arrow photo-arrow-prev" type="button" aria-label={`Previous photo of ${property.title}`} onClick={event => { event.stopPropagation(); changePhoto(-1); }}>‹</button>
+      <button className="photo-arrow photo-arrow-next" type="button" aria-label={`Next photo of ${property.title}`} onClick={event => { event.stopPropagation(); changePhoto(1); }}>›</button>
     </div>
     <div className="property-info">
       <div className="property-meta"><span>{property.location.toUpperCase()} · {property.type.toUpperCase()}</span><span>{property.bedrooms}</span></div>
-      <h3>{property.title}</h3>
+      <h3><button className="property-title-button" type="button" onClick={() => onDetails(property)}>{property.title}</button></h3>
       <div className="property-bottom">
         <strong>{property.price}{property.mode === "Rent" && <small> / month</small>}</strong>
         <button className="detail-link" type="button" onClick={() => onDetails(property)}>View details ↗</button>
@@ -257,6 +257,7 @@ function Assistant() {
 
 function Dialogs({ selectedProperty, setSelectedProperty }) {
   const propertyRef = useRef(null);
+  const dialogImage = propertySlides.includes(selectedProperty?.image) ? selectedProperty.image : "photo-one";
   useEffect(() => {
     if (selectedProperty) propertyRef.current?.showModal();
     else if (propertyRef.current?.open) propertyRef.current.close();
@@ -265,9 +266,10 @@ function Dialogs({ selectedProperty, setSelectedProperty }) {
   return <>
     <dialog ref={propertyRef} className="property-dialog" onClose={() => setSelectedProperty(null)} onClick={event => { if (event.target === propertyRef.current) propertyRef.current.close(); }}>
       <button className="dialog-close" type="button" aria-label="Close" onClick={() => propertyRef.current.close()}>×</button>
-      <p className="eyebrow">PROPERTY OVERVIEW</p><h2>{selectedProperty?.title}</h2><div className="dialog-photo"></div>
-      <p className="dialog-desc">{selectedProperty?.bedrooms} {selectedProperty?.type.toLowerCase()} in {selectedProperty?.location}, with thoughtfully planned spaces and convenient access to key neighbourhoods.</p>
-      <div className="dialog-facts"><span>✓ Verified listing</span><span>Video walkthrough available</span><span>Site visit on request</span></div>
+      <p className="eyebrow">PROPERTY OVERVIEW</p><h2>{selectedProperty?.title}</h2><div className="dialog-photo"><div className={`dialog-photo-image ${dialogImage}`} /></div>
+      <p className="dialog-price">{selectedProperty?.price || "Price on request"}{selectedProperty?.mode === "Rent" && <small> / month</small>}</p>
+      <p className="dialog-desc">Explore the details of this property and contact our team to confirm availability or arrange a visit.</p>
+      <div className="dialog-facts"><span>✓ Verified listing</span>{selectedProperty?.bedrooms && <span>{selectedProperty.bedrooms}</span>}{selectedProperty?.type && <span>{selectedProperty.type}</span>}{selectedProperty?.location && <span>{selectedProperty.location}</span>}{selectedProperty?.mode && <span>Available to {selectedProperty.mode === "Rent" ? "rent" : "buy"}</span>}</div>
       <a className="btn btn-dark" href={window.location.pathname === "/index.html" || window.location.pathname === "/" ? "#contact" : "index.html#contact"} onClick={() => propertyRef.current.close()}>Enquire about this property ↗</a>
     </dialog>
   </>;

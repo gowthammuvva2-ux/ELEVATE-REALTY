@@ -358,3 +358,10 @@ body{background:#f5f9f8}
 .forecast-input span{color:var(--brand-green)}
 .forecast-result strong{color:var(--brand-teal)}
 .contact-form .btn{padding:12px 17px;gap:14px;font-size:12px;border-radius:999px}
+.property-photo{cursor:pointer}
+.property-title-button{border:0;padding:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.property-title-button:focus-visible{outline:2px solid var(--brand-green);outline-offset:3px}
+.dialog-photo{position:relative;overflow:hidden}
+.dialog-photo-image{position:absolute;inset:0;background-position:center;background-size:cover}
+.dialog-price{margin:0 0 10px;color:var(--brand-teal);font:500 20px "Playfair Display",serif}
+.dialog-price small{color:#777;font:400 11px "DM Sans",sans-serif}
